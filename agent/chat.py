@@ -1,0 +1,89 @@
+"""Terminal chat with the support agent.
+
+    uv run python -m agent.chat
+
+Type as the driver. Tool calls appear in dim text so you can see what the agent
+does behind each reply. /reset starts a new conversation, /quit exits.
+"""
+
+from dotenv import load_dotenv
+from rich.console import Console
+from rich.markdown import Markdown
+from rich.panel import Panel
+
+from agent import config
+from agent.conversation_log import ConversationLog, mask, mask_text
+from agent.loop import run_turn
+
+BANNER = "JustPark support agent: unofficial prototype, not affiliated with JustPark. All data is synthetic."
+HELP = "Type a message as the driver. /reset starts a new conversation, /quit exits."
+
+
+def describe_call(name, tool_input):
+    """→ lookup_booking(booking_ref=JPB-6104478, email=b***@example.com)"""
+    arguments = ", ".join(f"{key}={value}" for key, value in mask(tool_input).items())
+    return f"→ {name}({arguments})"
+
+
+def summarise_result(result, is_error):
+    """One line about what the tool returned."""
+    if is_error:
+        return f"  ✗ {result.get('error', 'error')}"
+    if "booking_ref" in result:
+        space = result["space"]
+        return f"  ✓ {result['status']} {result['booking_type']} at {space['title']} (access: {space['access_type']})"
+    return "  ✓ done"
+
+
+def make_event_handler(console, log):
+    """Everything the loop reports is logged; tool activity and errors are also shown."""
+    def on_event(kind, **details):
+        log.write(kind, **details)
+        if kind == "tool_call":
+            line = describe_call(details["name"], details["input"])
+        elif kind == "tool_result":
+            line = mask_text(summarise_result(details["result"], details["is_error"]))
+        elif kind == "error":
+            line = f"  ! {mask_text(details['message'])}"
+        elif kind == "max_turns_hit":
+            line = f"  ! stopped after {details['max_turns']} model calls (MAX_TURNS)"
+        else:
+            return
+        # markup=False: show the text exactly as it is, even if it contains [brackets]
+        console.print(line, style="dim", markup=False, highlight=False)
+    return on_event
+
+
+def main():
+    load_dotenv(config.ROOT / ".env")
+    console = Console()
+    console.print(Panel(BANNER, style="bold"))
+    console.print(f"{HELP}\nModel: {config.MODEL}  ·  'Now' is {config.NOW:%a %d %b %Y %H:%M}\n", style="dim")
+
+    messages, log = [], ConversationLog()
+    while True:
+        try:
+            text = console.input("[bold cyan]You:[/bold cyan] ").strip()
+        except (EOFError, KeyboardInterrupt):
+            break
+        if not text:
+            continue
+        if text == "/quit":
+            break
+        if text == "/reset":
+            messages, log = [], ConversationLog()
+            console.print("New conversation started.\n", style="dim")
+            continue
+
+        log.write("user", text=text)
+        messages.append({"role": "user", "content": text})
+        with console.status("Thinking…"):
+            reply = run_turn(messages, on_event=make_event_handler(console, log))
+        console.print(Panel(Markdown(reply), title="Support", title_align="left", border_style="green"))
+        console.print()
+
+    console.print("Bye.", style="dim")
+
+
+if __name__ == "__main__":
+    main()
