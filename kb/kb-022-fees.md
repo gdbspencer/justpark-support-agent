@@ -24,9 +24,8 @@ There shouldn't be surprises. The total at checkout is the same total that appea
 
 How much of your payment comes back depends on why you're being refunded:
 
-- **Cancelling a reservation:** the refund percentage applies to what you paid. See our article on cancelling a reservation.
+- **Cancelling a reservation:** the booking fee is treated like the rest of your payment. A full refund includes the fee, and a 50% refund is 50% of the total you paid, fee included. See our article on cancelling a reservation.
 - **Problem refunds**, such as when you couldn't park: we look at the booking and refund what's fair, up to the total you paid.
-- **One-off fees marked as non-refundable at checkout,** if there are any, aren't returned.
 
 A refund can never be more than you paid.
 

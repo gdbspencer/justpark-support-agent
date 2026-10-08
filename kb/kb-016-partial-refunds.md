@@ -24,7 +24,7 @@ If a problem meant you could only park for part of your booking, such as a barri
 
 ## Fees
 
-Some fees may not be refundable. See our article on fees.
+The booking fee is part of your total, so it comes back in the same proportion as the rest. A 50% refund is 50% of the total you paid, fee included. See our article on fees.
 
 ## A refund can never be more than you paid
 
