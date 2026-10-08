@@ -25,8 +25,8 @@ You'll get a receipt by email each time you're charged, and you can find past re
 Sometimes a card has expired or lacks funds. If that happens:
 
 1. We'll email you so you know, and you can update your payment method.
-2. We'll try again after a short while.
-3. If it still can't be taken, your booking may end, and the space could be offered to someone else.
+2. We'll retry the payment after 3 days.
+3. If it fails again, your booking ends and we'll email you. The space could then be offered to someone else.
 
 Please update your card details as soon as you can if you get a message from us.
 

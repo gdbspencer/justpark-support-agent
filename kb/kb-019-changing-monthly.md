@@ -23,7 +23,7 @@ A monthly booking is for one specific space at one price, so you can't swap it f
 1. Book the new monthly space, choosing a start date that suits you.
 2. Cancel your old booking. It ends at your next billing date, with no partial refund for the rest of the month.
 
-Choosing your new start date to match your old billing date avoids paying for two spaces at once.
+Please be aware that you may pay for both spaces for a while. Your old booking keeps running, and stays paid for, until its next billing date. Starting the new booking on or near your old billing date keeps that overlap short.
 
 ## Ending your booking
 
