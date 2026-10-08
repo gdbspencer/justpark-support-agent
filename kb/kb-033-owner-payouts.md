@@ -32,6 +32,8 @@ If a driver is refunded, your payout for that booking may be reduced to match. F
 - A driver can't get in because of a problem with the access details, so the refund may come out of your earnings.
 - A late cancellation under 24 hours, where the driver receives a 50% refund, means you receive the retained part.
 
+If a refund is issued after you've already been paid, it's deducted from your next payout.
+
 We aim to be fair, and we'll explain any difference.
 
 ## If a payout looks wrong or late

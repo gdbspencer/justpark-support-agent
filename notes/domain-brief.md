@@ -61,3 +61,23 @@ Possible additions from the KB plan, not yet confirmed by George: EV charger pro
 ## When the agent hands over to a human
 
 The driver asks for one; feels unsafe, is locked in a car park, or reports damage or injury; mentions legal action; disputes a parking fine; or the agent can't resolve the issue after two attempts or the request is out of scope.
+
+## Illustrative policies beyond the core list
+
+These are invented for the prototype, reviewed and approved by George on 2026-10-08. They sit on top of the core rules above and in `CLAUDE.md`. The tools built later must agree with them.
+
+- **Owner cancels (kb-014):** the driver gets a full refund whatever the timing, and the 24-hour rule doesn't apply.
+- **Partly used booking (kb-016):** if a problem meant the driver could only park for part of the booking, support can look at refunding the time they couldn't use. A refund is never more than what was paid.
+- **Extending a booking (kb-012):** possible only if the space is free afterwards and the booking hasn't ended. The driver pays the difference at the space's usual price.
+- **Monthly renewal (kb-017, kb-018):** renews automatically on the billing date, which is the day the booking started (the last day of the month if that day doesn't exist). Each payment covers the month ahead, at the same price unless the driver is told in advance.
+- **Failed monthly payment (kb-018):** we retry after 3 days. If it fails again, the booking ends and we email the driver.
+- **Changing a monthly booking (kb-019):** vehicle, payment method and contact details can change. The space can't be swapped: cancel and rebook. The driver may pay for both spaces until the old booking's next billing date.
+- **Several vehicles (kb-021):** a driver can save several vehicles, each booking has one vehicle, and a driver can book for someone else by entering that vehicle's plate.
+- **Booking fee (kb-022, kb-016):** the fee is part of the total price and follows the cancellation policy. A full refund includes the fee, and a 50% refund is 50% of the total paid. There are no non-refundable fees.
+- **VAT invoices (kb-023):** only available for bookings where VAT was charged.
+- **Account credit (kb-024):** a separate balance, usually a goodwill gesture or promotion. It never replaces a refund, and refunds always go back to the original payment method.
+- **Faulty EV charger (kb-026):** support looks at refunding the charging part of the booking, or more if the space couldn't be used at all.
+- **Changing contact details (kb-036):** a new email or phone number must be verified. Bookings keep the email they were made with, and support looks them up using that email.
+- **Owner price changes (kb-032):** a new price applies to new bookings only. Monthly bookings keep their agreed price unless the driver is told in advance.
+- **Owner payouts (kb-033):** paid within 5 working days of a booking completing, calculated from the space price (the booking fee isn't taken from the owner's share).
+- **Refunds and payouts (kb-033, kb-034):** a refund can reduce the owner's payout for that booking. If the refund comes after the payout, it's deducted from the next payout. For a late cancellation (under 24 hours, 50% refund), the owner receives the retained part. A driver's refund caused by faulty access details may come out of the owner's earnings.
