@@ -26,6 +26,7 @@ George is a former startup CTO/CPO with a product background. He builds with Cla
 - **Respect the time box.** Sessions are about 2 hours. If a spec won't fit, finish the items marked **Must**, then stop and summarise what's left. Stopping part-way is fine.
 - **Verify, don't assume.** If the spec describes something from an earlier session, check whether it actually exists and works before building on it. If it differs, tell George and adapt.
 - **End every session the same way:** run the tests that exist, commit with a clear message, and suggest three lines for `LOG.md` (what worked, what broke, what's next).
+- **Mutation checks:** before a check that edits code temporarily, delete `__pycache__` folders and run with `PYTHONDONTWRITEBYTECODE=1`, so stale compiled files can't hide the change.
 
 ## Stack
 

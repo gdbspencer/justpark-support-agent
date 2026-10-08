@@ -13,7 +13,7 @@
 - Broke: an upcoming monthly booking was "created" after NOW; a test caught it. Spec mismatches: "locked in" case can't be late evening at NOW=10:00, and cancellation refunds push the refund count to 38.
 - Next: Thursday's tools should reuse cancellation_fraction() and the cumulative £40 rule; confirm escalation category/urgency values; decide on kb-015.
 
-## 2026-10-08 (Wednesday)
-- Worked: tool-use loop, lookup_booking, system prompt, rich chat and masked logs; first live lookup answered correctly with only tool facts. Model is claude-sonnet-5-5 (spec's claude-sonnet-5 is outdated) at low effort; 100 tests pass.
-- Broke: .env.example got renamed to .env (restored). A mutation check left stale .pyc files, so Python saw MAX_TURNS=3 — caught by a test; use PYTHONDONTWRITEBYTECODE=1 for future mutation checks.
-- Next: Thursday's write tools (cancel, refund, update_vehicle) with customer_confirmed and the £40 rule; escalation; decide on the "Thanks, Bradley" name-guessing; consider prompt caching.
+## 2026-10-08 (session 3)
+- Worked: agent loop, lookup_booking, system prompt, terminal chat and masked logs (0f9eb8d). Model is claude-sonnet-5-5; 100 tests pass.
+- Broke: .env.example went missing (restored, key confirmed never committed). A mutation check ran against stale compiled files; a test caught it, and CLAUDE.md now says how to avoid it. The agent guessed a driver's name from their email; fixed in the prompt, and it's the first eval case.
+- Next: spec 04 (write tools, the £40 rule, escalation).
