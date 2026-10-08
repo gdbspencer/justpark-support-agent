@@ -12,3 +12,8 @@
 - Worked: schema, deterministic seed (452 bookings, 38 refunds) and ten test cases in notes/test-bookings.md; 73 tests pass. Mutation checks proved the tests fail when the data or policy is wrong.
 - Broke: an upcoming monthly booking was "created" after NOW; a test caught it. Spec mismatches: "locked in" case can't be late evening at NOW=10:00, and cancellation refunds push the refund count to 38.
 - Next: Thursday's tools should reuse cancellation_fraction() and the cumulative £40 rule; confirm escalation category/urgency values; decide on kb-015.
+
+## 2026-10-08 (Wednesday)
+- Worked: tool-use loop, lookup_booking, system prompt, rich chat and masked logs; first live lookup answered correctly with only tool facts. Model is claude-sonnet-5-5 (spec's claude-sonnet-5 is outdated) at low effort; 100 tests pass.
+- Broke: .env.example got renamed to .env (restored). A mutation check left stale .pyc files, so Python saw MAX_TURNS=3 — caught by a test; use PYTHONDONTWRITEBYTECODE=1 for future mutation checks.
+- Next: Thursday's write tools (cancel, refund, update_vehicle) with customer_confirmed and the £40 rule; escalation; decide on the "Thanks, Bradley" name-guessing; consider prompt caching.
