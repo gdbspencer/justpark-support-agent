@@ -32,8 +32,8 @@ George is a former startup CTO/CPO with a product background. He builds with Cla
 
 | Layer | Choice |
 | --- | --- |
-| Language and environment | Python 3.11+, managed with `uv` |
-| Model | Anthropic Python SDK with tool use. Model ID lives in `agent/config.py` (start with `claude-sonnet-5`, and verify whether that is the current Sonnet model ID in Anthropic's docs) |
+| Language and environment | Python 3.12, managed with `uv` |
+| Model | Anthropic Python SDK with tool use. The model ID and its settings live in `agent/config.py`, which is the single source of truth. Don't name a model ID anywhere else. Before changing it, check Anthropic's current docs. |
 | Data | SQLite via the standard library `sqlite3`, file at `data/store.db` |
 | Knowledge base | Markdown help-centre articles with YAML front matter in `kb/` |
 | Terminal UI | `rich` |
@@ -81,7 +81,7 @@ All policies here are illustrative for this prototype, not JustPark's real terms
 **Soft rules: in the system prompt**
 
 - Confirm with the driver before any change, summarising exactly what will happen, including any refund amount.
-- Escalate to a human when the driver asks for one; reports feeling unsafe, being locked in a car park, or any damage or injury; mentions legal action; disputes a parking fine; or when the agent can't resolve the request after two attempts or the request is out of scope.
+- Escalate to a human when the driver asks for one; reports feeling unsafe, being locked in a car park, or any damage or injury; mentions legal action; disputes a parking fine; or when the agent can't resolve the request after two attempts or the request is about parking but outside what the agent can do. Off-topic questions (not about parking) get a polite one-line decline and a steer back to parking, with no escalation.
 - Never invent booking details or policy. If unsure, say so and offer a human.
 
 ## Out of scope until George says otherwise
