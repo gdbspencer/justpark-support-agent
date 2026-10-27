@@ -28,6 +28,7 @@ from pathlib import Path
 from faker import Faker
 
 from agent.config import DB_PATH, NOW
+from agent.policy import cancellation_fraction   # the 24-hour rule, shared with cancel_booking
 
 SEED = 42
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
@@ -80,11 +81,6 @@ def next_billing_date(start_day, after_day):
     while add_months(start_day, months) <= after_day:
         months += 1
     return add_months(start_day, months)
-
-
-def cancellation_fraction(lead):
-    """The illustrative cancellation policy: 24+ hours ahead is a full refund."""
-    return 1.0 if lead >= timedelta(hours=24) else 0.5
 
 
 def in_clock_change(moment):

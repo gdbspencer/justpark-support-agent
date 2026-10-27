@@ -29,9 +29,15 @@ def summarise_result(result, is_error):
     """One line about what the tool returned."""
     if is_error:
         return f"  ✗ {result.get('error', 'error')}"
-    if "booking_ref" in result:
+    if result.get("needs_confirmation"):
+        return "  ? nothing changed yet: waiting for the driver to say yes"
+    if "ticket" in result:
+        return f"  ✓ ticket {result['ticket']} ({result['category']}, {result['urgency']})"
+    if "space" in result:
         space = result["space"]
         return f"  ✓ {result['status']} {result['booking_type']} at {space['title']} (access: {space['access_type']})"
+    if "message" in result:
+        return f"  ✓ {result['message']}"
     return "  ✓ done"
 
 
@@ -47,6 +53,8 @@ def make_event_handler(console, log):
             line = f"  ! {mask_text(details['message'])}"
         elif kind == "max_turns_hit":
             line = f"  ! stopped after {details['max_turns']} model calls (MAX_TURNS)"
+        elif kind == "auto_escalation":
+            line = f"  ! passed to a colleague automatically: {details['ticket']} (reason: {details['reason']})"
         else:
             return
         # markup=False: show the text exactly as it is, even if it contains [brackets]

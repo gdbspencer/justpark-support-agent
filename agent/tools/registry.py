@@ -4,10 +4,17 @@ Each entry maps a tool name to (the Python function, the definition sent to the
 model). The model only ever *asks* for a tool by name; this file decides what runs.
 """
 
-from agent.tools.bookings import LOOKUP_BOOKING_TOOL, lookup_booking
+from agent.tools.bookings import (CANCEL_BOOKING_TOOL, LOOKUP_BOOKING_TOOL, UPDATE_VEHICLE_TOOL,
+                                  cancel_booking, lookup_booking, update_vehicle)
+from agent.tools.escalation import ESCALATE_TO_HUMAN_TOOL, escalate_to_human
+from agent.tools.refunds import ISSUE_REFUND_TOOL, issue_refund
 
 TOOLS = {
     "lookup_booking": (lookup_booking, LOOKUP_BOOKING_TOOL),
+    "cancel_booking": (cancel_booking, CANCEL_BOOKING_TOOL),
+    "issue_refund": (issue_refund, ISSUE_REFUND_TOOL),
+    "update_vehicle": (update_vehicle, UPDATE_VEHICLE_TOOL),
+    "escalate_to_human": (escalate_to_human, ESCALATE_TO_HUMAN_TOOL),
 }
 
 

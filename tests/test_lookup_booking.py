@@ -1,6 +1,8 @@
 """lookup_booking: the right booking for the right person, and nothing for anyone else."""
 
-from agent.tools.bookings import NOT_FOUND, lookup_booking
+import pytest
+
+from agent.tools.bookings import LOOKUP_BOOKING_TOOL, NOT_FOUND, lookup_booking
 from agent.tools.registry import run_tool, tool_definitions
 
 ANPR = "JPB-6104478"      # active booking at an ANPR barrier car park (notes/test-bookings.md)
@@ -68,10 +70,16 @@ def test_registry_handles_unknown_tools_and_bad_arguments(seeded_db):
     assert is_error and "Wrong arguments" in result["error"]
 
 
-def test_tool_definition_is_complete():
-    (definition,) = tool_definitions()
-    assert definition["name"] == "lookup_booking"
-    assert definition["input_schema"]["required"] == ["booking_ref", "email"]
-    # the description is a prompt: it should say when to use it, what it needs and what it returns
-    for phrase in ("Use this whenever", "Needs BOTH", "Returns"):
-        assert phrase in definition["description"]
+def test_lookup_needs_both_details():
+    assert LOOKUP_BOOKING_TOOL["input_schema"]["required"] == ["booking_ref", "email"]
+    assert "Needs BOTH" in LOOKUP_BOOKING_TOOL["description"]
+
+
+@pytest.mark.parametrize("definition", tool_definitions(), ids=lambda d: d["name"])
+def test_every_tool_definition_is_strict_and_complete(definition):
+    schema = definition["input_schema"]
+    assert definition["strict"] is True and schema["additionalProperties"] is False
+    assert set(schema["required"]) <= set(schema["properties"])
+    # the description is a prompt: it should say when to use the tool, what it needs and what it returns
+    for phrase in ("Use ", "Needs", "Returns"):
+        assert phrase in definition["description"], phrase

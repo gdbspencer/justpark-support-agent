@@ -1,11 +1,19 @@
-"""Shared test fixtures: a freshly seeded database in a temporary folder."""
+"""Shared test fixtures: seeded databases in temporary folders, never data/store.db."""
 
+import shutil
 import sqlite3
 
 import pytest
 
 from agent import config
 from data.seed import build_database
+
+
+@pytest.fixture(autouse=True)
+def never_the_real_database(tmp_path, monkeypatch):
+    """By default, point the agent at a database that doesn't exist. A test that forgets
+    to ask for one fails loudly instead of reading or changing data/store.db."""
+    monkeypatch.setattr(config, "DB_PATH", tmp_path / "no-database-here" / "store.db")
 
 
 @pytest.fixture(scope="session")
@@ -17,9 +25,18 @@ def seeded_db_path(tmp_path_factory):
 
 @pytest.fixture
 def seeded_db(seeded_db_path, monkeypatch):
-    """Point the agent at the temporary database for one test."""
+    """Point the agent at the shared seeded database. Read-only tests only."""
     monkeypatch.setattr(config, "DB_PATH", seeded_db_path)
     return seeded_db_path
+
+
+@pytest.fixture
+def fresh_db(seeded_db_path, tmp_path, monkeypatch):
+    """A private copy of the seeded database for one test, so its writes can't affect any other."""
+    path = tmp_path / "store.db"
+    shutil.copy(seeded_db_path, path)
+    monkeypatch.setattr(config, "DB_PATH", path)
+    return path
 
 
 @pytest.fixture
