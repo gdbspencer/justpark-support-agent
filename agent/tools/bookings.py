@@ -250,8 +250,8 @@ def cancel_reservation(connection, booking, customer_confirmed):
 
 def cancel_monthly(connection, booking, customer_confirmed):
     """Monthly booking: an active one ends at its next billing date with no refund.
-    One that hasn't started yet is cancelled now, with the first month refunded in full
-    (George's decision, 27 October)."""
+    One that hasn't started yet is cancelled now, with the first month refunded in full,
+    whatever the timing: the 24-hour rule doesn't apply (George's choice, 28 Oct: simple and generous)."""
     ref = booking["booking_ref"]
     if booking["status"] == "cancelled":
         ends = f" It ends on {day(booking['end_at'])}." if booking["end_at"] else ""
@@ -301,8 +301,8 @@ CANCEL_BOOKING_TOOL = {
         "The tool applies the policy itself, so don't work out amounts yourself: a reservation "
         "cancelled 24 hours or more before it starts is refunded in full, less than 24 hours before "
         "gets 50%, and one that has started can't be cancelled. An active monthly booking ends at its "
-        "next billing date with no refund; a monthly booking that hasn't started yet is cancelled "
-        "with the first month refunded in full. "
+        "next billing date with no refund; a monthly booking that hasn't started yet can be cancelled "
+        "at any time before it starts, with the first month refunded in full. "
         "Returns what was done and the refund, or an error explaining why it can't be cancelled, "
         "which you can pass on to the driver."
     ),

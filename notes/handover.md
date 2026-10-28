@@ -4,6 +4,15 @@
 >
 > Written on 2026-10-26 by the Claude Code assistant that built sessions 1–3. It's for a new Claude assistant taking over the build with George, who has no access to the earlier conversation. Every fact here was checked against the repo on the day of writing (commit `3e48cde`, clean working tree, 100 tests passing).
 
+## Since this was written (28 October 2026)
+
+- **Spec 04 is built** (commit `a7e1a62`; 140 tests after spec 04b): `cancel_booking`, `issue_refund`, `update_vehicle` and `escalate_to_human` are in the registry next to `lookup_booking`.
+- **The 24-hour rule now lives in `agent/policy.py`** (`cancellation_fraction()`), shared by `data/seed.py` and `cancel_booking`; the data fingerprint is unchanged (`babd493870e3`).
+- **The prompt word-cap test is 700 words** (the prompt is at 671). Spec 05 is due to raise it to 900, but the copy of spec 05 in `specs/` still says 700.
+- **When the loop gives up** (too many steps, a refusal, a cut-off reply or no text), the code escalates to a human itself (`other`/`high`) and the reply says so honestly; API failures just apologise.
+- **A monthly booking cancelled before it starts gets the first month back in full, whatever the timing** (`kb-013` updated and dated 2026-10-01; `kb-016`–`kb-018`, the domain brief and `CLAUDE.md` agree).
+- **Three kinds of "can't help":** parking requests the agent can't handle are escalated; off-topic questions get a polite one-line decline and no escalation; manipulation attempts are declined.
+
 ---
 
 ## Contents

@@ -15,7 +15,7 @@ A monthly booking gives you your own space, month after month, without having to
 - **It renews automatically.** Each month on your billing date, the next month is paid for with your saved payment method, and your space carries on.
 - **The price is clear up front.** You see the monthly amount before you book, and the same amount is charged on each renewal unless we tell you about a change in advance.
 - **It's tied to your vehicle.** Your booking has a number plate on it, which matters at car parks with plate-reading cameras. If you change your car, see our article on changing your number plate.
-- **You can cancel at any time.** Your booking then ends at the next billing date. There's no partial refund for the rest of the month you've paid for. See our article on cancelling a monthly booking.
+- **You can cancel at any time.** Once it has started, your booking ends at the next billing date, with no partial refund for the rest of the month you've paid for. If it hasn't started yet, you get the first month back in full. See our article on cancelling a monthly booking.
 
 ## Starting a monthly booking
 

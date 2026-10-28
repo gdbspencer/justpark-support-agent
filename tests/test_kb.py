@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pytest
 
+from agent.config import NOW
+
 KB_DIR = Path(__file__).resolve().parent.parent / "kb"
 
 REQUIRED_FIELDS = ["doc_id", "title", "category", "audience", "last_updated"]
@@ -56,3 +58,12 @@ def test_front_matter_is_valid(path):
     assert fields["audience"] in ALLOWED_AUDIENCES, fields["audience"]
     # fromisoformat raises ValueError for anything that isn't a real date
     date.fromisoformat(fields["last_updated"])
+
+
+def test_no_article_is_dated_after_now():
+    """Articles can't come from the future. The outdated-article trap (kb-015) and the
+    "prefer the newest source" rule both rely on these dates. kb-013 was re-dated to
+    2026-10-01 on purpose in spec 04b, which is still before NOW (2026-10-05)."""
+    for path in ARTICLES:
+        dated = date.fromisoformat(parse_front_matter(path)["last_updated"])
+        assert dated <= NOW.date(), f"{path.name} is dated {dated}, after NOW"

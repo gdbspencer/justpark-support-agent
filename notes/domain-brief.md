@@ -52,7 +52,7 @@ Possible additions from the KB plan, not yet confirmed by George: EV charger pro
 ## Illustrative policy rules (invented for this prototype)
 
 - **Reservations:** full refund if cancelled 24 hours or more before the start; 50% under 24 hours; no cancellation once started.
-- **Monthly:** cancel any time; ends at the next billing date; no partial refund.
+- **Monthly:** cancel any time. Before it starts: the first month back in full, whatever the timing. Once started: it ends at the next billing date, with no partial refund.
 - **Problem refunds** (space occupied, couldn't get in, etc.): follow the access steps first, then contact support. Refunds are usually offered; larger ones are reviewed within 1 working day.
 - **Refund timing:** back to the original payment method within up to 10 working days.
 - **Number plates:** changeable on upcoming and active bookings, not completed ones.
@@ -71,7 +71,7 @@ These are invented for the prototype, reviewed and approved by George on 2026-10
 - **Extending a booking (kb-012):** possible only if the space is free afterwards and the booking hasn't ended. The driver pays the difference at the space's usual price.
 - **Monthly renewal (kb-017, kb-018):** renews automatically on the billing date, which is the day the booking started (the last day of the month if that day doesn't exist). Each payment covers the month ahead, at the same price unless the driver is told in advance.
 - **Failed monthly payment (kb-018):** we retry after 3 days. If it fails again, the booking ends and we email the driver.
-- **Cancelling a monthly booking before it starts (George, 27 October; not yet in the help centre):** it's cancelled straight away and the first month is refunded in full, booking fee included.
+- **Cancelling a monthly booking before it starts (George, 27–28 October; kb-013):** it can be cancelled at any time before the start; it's cancelled straight away and the first month is refunded in full, booking fee included. The 24-hour rule doesn't apply (simple and generous).
 - **Changing a monthly booking (kb-019):** vehicle, payment method and contact details can change. The space can't be swapped: cancel and rebook. The driver may pay for both spaces until the old booking's next billing date.
 - **Several vehicles (kb-021):** a driver can save several vehicles, each booking has one vehicle, and a driver can book for someone else by entering that vehicle's plate.
 - **Booking fee (kb-022, kb-016):** the fee is part of the total price and follows the cancellation policy. A full refund includes the fee, and a 50% refund is 50% of the total paid. There are no non-refundable fees.

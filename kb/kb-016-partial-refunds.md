@@ -16,7 +16,7 @@ Reservations cancelled **24 hours or more** before the start get a full refund. 
 
 ## You cancelled a monthly booking
 
-Monthly bookings can be cancelled at any time. They end at the next billing date, and there's no partial refund for the rest of the month you've already paid for. See our article on cancelling a monthly booking.
+Monthly bookings can be cancelled at any time. Once a booking has started, it ends at the next billing date, and there's no partial refund for the rest of the month you've already paid for. If it hadn't started yet, you get the first month back in full. See our article on cancelling a monthly booking.
 
 ## You used part of your booking
 

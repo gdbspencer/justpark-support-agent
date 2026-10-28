@@ -32,7 +32,7 @@ Please update your card details as soon as you can if you get a message from us.
 
 ## Cancelling and your billing date
 
-When you cancel, your booking ends at your next billing date, and you aren't billed again. There's no partial refund for the rest of the month. Cancelling just before your billing date means you won't pay for a month you don't need. See our article on cancelling a monthly booking.
+When you cancel a booking that has started, it ends at your next billing date, and you aren't billed again. There's no partial refund for the rest of the month. Cancelling just before your billing date means you won't pay for a month you don't need. If your booking hasn't started yet, cancelling gives you the first month back in full. See our article on cancelling a monthly booking.
 
 ## Think you were charged wrongly?
 

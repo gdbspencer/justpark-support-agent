@@ -72,7 +72,7 @@ All policies here are illustrative for this prototype, not JustPark's real terms
 **Hard rules: enforced in tool code, never only in the prompt**
 
 - Reading or changing a booking requires the booking reference **and** a matching email. A mismatch returns the same generic "not found" message as an unknown reference.
-- **Cancellation policy (illustrative):** reservations cancelled 24 hours or more before the start get a full refund; under 24 hours, a 50% refund; once a booking has started, it can't be cancelled. Monthly bookings can be cancelled at any time and end at the next billing date, with no partial refund. Cancellation refunds follow this policy automatically.
+- **Cancellation policy (illustrative):** reservations cancelled 24 hours or more before the start get a full refund; under 24 hours, a 50% refund; once a booking has started, it can't be cancelled. Monthly bookings can be cancelled at any time: once started, one ends at the next billing date, with no partial refund; one that hasn't started yet is cancelled straight away with the first month refunded in full, whatever the timing. Cancellation refunds follow this policy automatically.
 - **Problem refunds** (space occupied, couldn't get in, not as described, charged incorrectly): if the booking's problem refunds (issued + pending, including this one) would exceed **£40**, the refund is created as `pending_approval`, not issued. Total refunds on a booking can never exceed what the driver paid.
 - Tools that change data (`cancel_booking`, `issue_refund`, `update_vehicle`) take a `customer_confirmed` flag and refuse to write unless it is `true`.
 - The agent loop has a hard `MAX_TURNS` cap.

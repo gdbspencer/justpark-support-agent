@@ -18,7 +18,7 @@
 | kb-010 | Is my space reserved for me? | bookings | driver | 2026-07-06 |
 | kb-011 | What to do if you can't find your booking | bookings | driver | 2026-08-05 |
 | kb-012 | Extending your booking | bookings | driver | 2026-08-11 |
-| kb-013 | Cancelling a monthly booking | cancellations | driver | 2026-08-20 |
+| kb-013 | Cancelling a monthly booking | cancellations | driver | 2026-10-01 |
 | kb-014 | What happens if the space owner cancels? | cancellations | driver | 2026-08-12 |
 | kb-015 | How to cancel a booking and get your money back | cancellations | driver | 2025-09-12 |
 | kb-016 | Why did I only get part of my money back? | refunds | driver | 2026-08-19 |

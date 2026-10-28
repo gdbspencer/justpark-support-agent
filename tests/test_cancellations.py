@@ -1,6 +1,8 @@
 """cancel_booking: the 24-hour policy (fee included), monthly bookings, and nothing written without a yes."""
 
-from agent import db
+from datetime import datetime, timedelta
+
+from agent import config, db
 from agent.tools.bookings import NOT_FOUND, cancel_booking
 
 THREE_DAYS = "JPB-4821937"   # test booking 1: starts in 3 days, £18.00
@@ -68,18 +70,61 @@ def test_active_monthly_ends_at_the_next_billing_date_with_no_refund(fresh_db, e
     assert refunds(MONTHLY) == []
 
 
-def test_monthly_that_hasnt_started_is_cancelled_with_the_first_month_refunded(fresh_db, email_for):
+# A monthly booking that hasn't started gets the first month back in full, whatever the
+# timing: the 24-hour rule doesn't apply (George's choice, 28 October: simple and generous).
+
+def lead_time(ref):
+    return datetime.fromisoformat(booking(ref)["start_at"]) - config.NOW
+
+
+def add_monthly_starting_in(hours):
+    """A test-only upcoming monthly booking, added to this test's private database copy.
+    (The seed has none starting within 24 hours, and changing the seed would change the data.)"""
+    ref = "JPB-0000024"
+    start = config.NOW + timedelta(hours=hours)
+    with db.transaction() as connection:
+        connection.execute(
+            "INSERT INTO bookings (booking_ref, driver_id, space_id, vehicle_id, booking_type, start_at, "
+            "end_at, next_billing_date, status, price_gbp, fee_gbp, total_gbp, created_at) "
+            "VALUES (?, 'D0001', 'S0006', 'V0001', 'monthly', ?, NULL, ?, 'upcoming', 175.00, 4.99, 179.99, ?)",
+            (ref, start.isoformat(timespec="seconds"), "2026-11-05", "2026-10-04T09:00:00"))
+    return ref
+
+
+def assert_cancelled_with_a_full_first_month_refund(ref, result, total):
+    after = booking(ref)
+    assert result["refund_gbp"] == total
+    # Never started, so no end date to record (the seed's cancelled monthlies all did start), and no more billing.
+    assert (after["status"], after["end_at"], after["next_billing_date"]) == ("cancelled", None, None)
+    # A policy refund: issued straight away, even though it's over £40.
+    assert total > 40 and refunds(ref) == [{"kind": "cancellation", "status": "issued", "amount_gbp": total}]
+
+
+def test_monthly_starting_more_than_24_hours_away_gets_the_first_month_back(fresh_db, email_for):
     ref = db.fetch_one("SELECT booking_ref FROM bookings WHERE booking_type = 'monthly' "
                        "AND status = 'upcoming' ORDER BY booking_ref")["booking_ref"]
     total = booking(ref)["total_gbp"]
+    assert lead_time(ref) > timedelta(hours=24)
 
     result = cancel_booking(ref, email_for(ref), customer_confirmed=True)
 
-    after = booking(ref)
-    assert result["refund_gbp"] == total
-    assert (after["status"], after["next_billing_date"]) == ("cancelled", None)
-    # a policy refund: issued straight away even though it's over £40
-    assert total > 40 and refunds(ref) == [{"kind": "cancellation", "status": "issued", "amount_gbp": total}]
+    assert_cancelled_with_a_full_first_month_refund(ref, result, total)
+
+
+def test_monthly_starting_less_than_24_hours_away_still_gets_the_first_month_back(fresh_db, email_for):
+    ref = add_monthly_starting_in(hours=8)
+    assert lead_time(ref) < timedelta(hours=24)
+
+    result = cancel_booking(ref, email_for("JPB-4821937"), customer_confirmed=True)   # D0001's email
+
+    assert_cancelled_with_a_full_first_month_refund(ref, result, 179.99)              # not 50%
+
+
+def test_cancelling_a_monthly_that_hasnt_started_needs_a_clear_yes(fresh_db, email_for):
+    ref = add_monthly_starting_in(hours=8)
+    preview = cancel_booking(ref, email_for("JPB-4821937"), customer_confirmed=False)
+    assert preview["needs_confirmation"] is True and "£179.99" in preview["summary"]
+    assert booking(ref)["status"] == "upcoming" and refunds(ref) == []
 
 
 def test_wrong_email_gets_the_generic_message_and_nothing_changes(fresh_db):
