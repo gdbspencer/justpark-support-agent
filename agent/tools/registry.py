@@ -4,6 +4,7 @@ Each entry maps a tool name to (the Python function, the definition sent to the
 model). The model only ever *asks* for a tool by name; this file decides what runs.
 """
 
+from agent.kb import SEARCH_KB_TOOL, search_kb
 from agent.tools.bookings import (CANCEL_BOOKING_TOOL, LOOKUP_BOOKING_TOOL, UPDATE_VEHICLE_TOOL,
                                   cancel_booking, lookup_booking, update_vehicle)
 from agent.tools.escalation import ESCALATE_TO_HUMAN_TOOL, escalate_to_human
@@ -15,6 +16,7 @@ TOOLS = {
     "issue_refund": (issue_refund, ISSUE_REFUND_TOOL),
     "update_vehicle": (update_vehicle, UPDATE_VEHICLE_TOOL),
     "escalate_to_human": (escalate_to_human, ESCALATE_TO_HUMAN_TOOL),
+    "search_kb": (search_kb, SEARCH_KB_TOOL),
 }
 
 

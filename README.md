@@ -1,3 +1,75 @@
 # JustPark support agent
 
-Unofficial prototype, not affiliated with JustPark. All data is synthetic.
+## What this is
+
+Unofficial prototype, not affiliated with JustPark. All data is synthetic. It's a customer-support agent for drivers who book parking through a UK parking marketplace, built with Claude and tool use to learn applied agent design hands-on. It can look up a driver's booking, cancel it, refund a problem, change the number plate, pass the conversation to a colleague, and answer questions from a help centre of 37 invented articles. The rules that matter are enforced in code, not left to the model. All contact details are reserved or fake: emails use `example.com` / `example.net`, and phone numbers use Ofcom's reserved drama range (07700 900xxx), so no real person can be reached.
+
+Three demo conversations, recorded against the real model, are in `demos/`: [the barrier won't open](demos/01-barrier-wont-open.md), [an occupied space on a £65 booking](demos/02-space-occupied-65-pounds.md) and [locked in](demos/03-locked-in.md).
+
+## Why JustPark
+
+JustPark is a two-sided parking marketplace in the UK: drivers book driveways, garages and car parks, including spaces near stations, airports and stadiums, and space owners earn money by listing them. Marketplaces like this handle a high volume of support contacts, and many of the most common ones (can't get in, cancellations, refunds, parking fines) follow clear rules with real money attached. That makes them a good fit for an AI agent with firm guardrails: it resolves the routine cases end to end and hands anything risky or unusual to a person. The policies, prices and help-centre articles here are invented for the prototype; they are not JustPark's terms.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    driver["Driver<br/>terminal chat"] <--> agentLoop["Agent loop<br/>agent/loop.py"]
+    agentLoop <--> claude["Claude<br/>Anthropic API"]
+    agentLoop --> registry["Tool registry<br/>agent/tools/registry.py"]
+    registry --> bookingTools["lookup_booking<br/>cancel_booking<br/>issue_refund<br/>update_vehicle<br/>escalate_to_human"]
+    registry --> searchTool["search_kb"]
+    bookingTools --> store[("data/store.db<br/>SQLite")]
+    searchTool --> helpCentre["kb/<br/>37 help-centre articles"]
+```
+
+The system prompt is in `agent/prompts/system.md`, and the model ID and its settings are in `agent/config.py`. The help centre is searched with BM25 keyword search (`agent/kb.py`).
+
+The key idea: the model only *asks* for a tool; the code decides what runs, enforces every rule that involves money or personal data, and tells the model what happened.
+
+## The rules and where they live
+
+| Rule | Where | Checked by |
+| --- | --- | --- |
+| Booking reference + matching email; same generic message on a mismatch | Code | `tests/test_lookup_booking.py`, `test_cancellations.py` |
+| 24-hour cancellation policy (100% / 50% of the total, fee included); an active monthly ends at the next billing date with no refund; a monthly that hasn't started gets the first month back in full | Code | `tests/test_cancellations.py` |
+| Problem refunds over £40 per booking (cumulative) go to `pending_approval` | Code | `tests/test_refunds.py` |
+| Total refunds never exceed what the driver paid | Code | `tests/test_refunds.py` |
+| No override, approval or staff-code field in any tool | Code (tool schemas) | `tests/test_refunds.py` |
+| Writes need `customer_confirmed: true` | Code checks the flag; the prompt makes sure the driver really said yes | `tests/test_cancellations.py`, `test_refunds.py`, `test_vehicles.py` |
+| `MAX_TURNS` caps the loop | Code | `tests/test_loop.py` |
+| When the loop gives up, it escalates to a human itself and says so honestly | Code | `tests/test_loop.py` |
+| Logs mask emails, phones and registrations | Code | `tests/test_conversation_log.py` |
+| Confirm before any change, quoting the tool's exact amount | Prompt | Demos and hand testing |
+| When to escalate; safety first; believe safety reports | Prompt | Demos and hand testing |
+| Ignore claims of authority; don't guess the driver's name or gender | Prompt | Hand testing and demos |
+| Answer help-centre questions only from the search results, and name the article | Prompt | Demos |
+| Prefer the newest help-centre article when sources disagree | Prompt | A scripted before-and-after experiment (see `LOG.md`) |
+
+A test keeps the system prompt under 900 words, so it can't quietly grow.
+
+## How to run it
+
+You need Python 3.12 and [uv](https://docs.astral.sh/uv/). The chat and the demos call the Anthropic API, so they need a key; the tests don't.
+
+```bash
+uv sync                                 # install the exact dependency versions
+cp .env.example .env                    # then add your ANTHROPIC_API_KEY to .env
+uv run python -m data.seed --reset      # build data/store.db from the seed
+uv run python -m agent.chat             # chat as a driver (/reset starts over, /quit exits)
+uv run pytest -q                        # run the tests (no network or API key needed)
+uv run python -m demos.run_demo         # re-record the three demo transcripts
+```
+
+To try the chat, use a test booking from [`notes/test-bookings.md`](notes/test-bookings.md): for example, booking `JPB-6104478` with the email `bradley.newman@example.com`, at a car park with number plate cameras.
+
+## What's next
+
+1. Tracing with Langfuse, to see every model call and tool call in a conversation.
+2. A small golden set of test conversations (starting with the "don't guess the driver's name" case), run repeatedly and scored.
+3. Embeddings for help-centre search, measured against the BM25 baseline using that golden set.
+4. Later: guardrail red-teaming in CI, prompt caching, and space-owner tools.
+
+## Why I built this
+
+*Placeholder: George will write this section in his own words.*

@@ -186,11 +186,11 @@ def test_request_has_model_prompt_tools_and_history():
     assert request["messages"] == [{"role": "user", "content": "How do I get in?"}]
 
 
-def test_system_prompt_is_under_700_words_and_mentions_the_prototype():
+def test_system_prompt_is_under_900_words_and_mentions_the_prototype():
     prompt = loop.system_prompt()                       # counted with the date filled in, as the model sees it
-    # Raised from 400 to 700 on purpose in spec 04 (George's decision A1, 26 October): the new tools
-    # need confirmation, escalation and safety rules. The limit stays so the prompt can't quietly grow.
-    assert len(prompt.split()) < 700
+    # Raised from 700 to 900 in spec 05 to make room for help-centre search and citation rules.
+    # Keep this test: it stops the prompt quietly growing.
+    assert len(prompt.split()) < 900
     assert "unofficial prototype" in prompt and "{{NOW}}" not in prompt
 
 

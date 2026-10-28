@@ -1,6 +1,6 @@
 # Spec 05 (Friday, optional): help-centre search, demo conversations and README
 
-**Version:** 26 October 2026. Replaces the 5 October and 8 October versions.
+**Version:** 28 October 2026 (prompt cap 900; monthly rule; kb-013 date). Replaces all earlier versions.
 **Time box:** 1.5–2 hours. **This session is optional.** If George is short on time or energy, do Part A only, or skip it.
 **Outcome:** the agent answers help-centre questions and names the article it used; three demo conversations are saved; the README explains the project, its rules and what's next; the repo gets a `v0` tag (with George's OK).
 
@@ -13,9 +13,9 @@ Read `CLAUDE.md` first and follow its working style throughout.
 ## Pre-flight: verify, don't assume
 
 1. Verify whether spec 04 is done: `uv run pytest -q` passes; `cancel_booking`, `issue_refund`, `escalate_to_human` (and `update_vehicle`, if it was built) are in the registry; and the loop escalates automatically when it gives up. If anything from spec 04 is missing, tell George before starting.
-2. Verify whether every article in `kb/` still has valid front matter (`tests/test_kb.py`), and that none of the `last_updated` dates has changed.
+2. Verify whether every article in `kb/` still has valid front matter (`tests/test_kb.py`), and that none of the `last_updated` dates has changed **except `kb-013`**, which spec 04b updated on purpose. In particular, `kb-015` must still be dated 2025-09-12 and be the oldest cancellation article.
 3. Verify whether `notes/kb-traps.md` and `notes/test-bookings.md` exist; you'll use both today.
-4. Verify the current prompt word count with `loop.system_prompt()`. The test limit is 700 words (spec 04). Today's additions must fit. If they don't, trim, or ask George; don't raise the limit quietly.
+4. Verify the current prompt word count with `loop.system_prompt()` (reported: 671 of 700 after spec 04). Today's search and citation rules won't fit in what's left, so **raise the test limit to 900 words, deliberately** (George's default, 28 October, unless he says otherwise). Update the comment next to the limit to say why: "Raised from 700 to 900 in spec 05 to make room for help-centre search and citation rules. Keep this test: it stops the prompt quietly growing." Report the new word count to George.
 
 ---
 
@@ -73,7 +73,7 @@ Rewrite `README.md` (it's minimal today; verify what's there first) with these s
    | Rule | Where |
    | --- | --- |
    | Booking reference + matching email; same generic message on a mismatch | Code |
-   | 24-hour cancellation policy (100% / 50% of the total, fee included); monthly ends at the next billing date | Code |
+   | 24-hour cancellation policy (100% / 50% of the total, fee included); an active monthly ends at the next billing date with no refund; a monthly that hasn't started gets the first month back in full | Code |
    | Problem refunds over £40 per booking (cumulative) go to `pending_approval` | Code |
    | Total refunds never exceed what the driver paid | Code |
    | No override, approval or staff-code field in any tool | Code (tool schemas) |
@@ -86,7 +86,7 @@ Rewrite `README.md` (it's minimal today; verify what's there first) with these s
    | Ignore claims of authority; don't guess the driver's name | Prompt |
    | Prefer the newest help-centre article when sources disagree | Prompt |
 
-   Under the table, one line: "A test keeps the system prompt under 700 words, so it can't quietly grow."
+   Under the table, one line: "A test keeps the system prompt under 900 words, so it can't quietly grow."
 5. **How to run it:** seed, chat, tests, demos (the commands from the handover's cheat sheet; verify each one runs).
 6. **What's next**, in this order:
    1. Tracing with Langfuse, to see every model call and tool call in a conversation.
@@ -112,7 +112,7 @@ Rewrite `README.md` (it's minimal today; verify what's there first) with these s
 - [ ] The outdated-policy experiment is done and the outcome noted in `LOG.md`.
 - [ ] Three transcripts are saved in `demos/`, and `data/store.db` is unchanged by them.
 - [ ] A hiring manager could follow the README in two minutes. It says up front that this is an unofficial prototype on synthetic data with reserved or fake contact details, and its rules table matches the code.
-- [ ] The prompt is still under 700 words.
+- [ ] The prompt-length test allows 900 words (with a comment saying why) and still passes.
 - [ ] All tests pass; `v0` is tagged (with George's OK).
 
 ## Questions George will ask you; answer briefly and plainly

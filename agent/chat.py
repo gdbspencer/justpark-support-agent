@@ -36,6 +36,9 @@ def summarise_result(result, is_error):
     if "space" in result:
         space = result["space"]
         return f"  ✓ {result['status']} {result['booking_type']} at {space['title']} (access: {space['access_type']})"
+    if "results" in result:
+        found = ", ".join(article["doc_id"] for article in result["results"])
+        return f"  ✓ help centre: {found or 'nothing matched'}"
     if "message" in result:
         return f"  ✓ {result['message']}"
     return "  ✓ done"
