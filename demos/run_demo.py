@@ -2,6 +2,7 @@
 
     uv run python -m demos.run_demo                 # save each one as a markdown transcript in demos/
     uv run python -m demos.run_demo --baseline 3    # run each one 3 times and report cost and latency
+    uv run python -m demos.run_demo --report logs/20261029-1333*.jsonl   # report on an earlier run
 
 The driver's lines are scripted; the agent's replies and tool calls are real, so the wording
 varies a little between runs. When a tool is waiting for the driver to confirm a change, the
@@ -12,6 +13,7 @@ With tracing on, each conversation is also a session in Langfuse, tagged "demo".
 """
 
 import argparse
+import json
 import shutil
 import sys
 import tempfile
@@ -104,7 +106,9 @@ def take_turn(messages, text, client, transcript, log, numbers):
     started = time.monotonic()
     reply = loop.run_turn(messages, client=client, on_event=on_event,
                           conversation_id=log.path.stem, source="demo")
-    numbers["turn_ms"].append(round((time.monotonic() - started) * 1000))
+    turn_ms = round((time.monotonic() - started) * 1000)
+    numbers["turn_ms"].append(turn_ms)
+    log.write("turn_latency", latency_ms=turn_ms)       # so a later --report can include it
     if activity:
         # A code block shows tool lines exactly as the terminal chat does; long ones are wrapped.
         lines = [textwrap.fill(line, width=100, subsequent_indent="      ") for line in activity]
@@ -127,7 +131,8 @@ def play(number, demo, client):
         f"masked, as in the logs.\n",
         "---\n",
     ]
-    messages, log, numbers = [], ConversationLog(), {"calls": [], "turn_ms": []}
+    messages, log = [], ConversationLog()
+    numbers = {"id": log.path.stem, "calls": [], "turn_ms": []}
     for text in demo["driver"]:
         if take_turn(messages, text, client, transcript, log, numbers):
             take_turn(messages, SAY_YES, client, transcript, log, numbers)
@@ -135,29 +140,78 @@ def play(number, demo, client):
 
 
 def report(conversations):
-    """The cost and latency baseline, worked out from our own per-call records (not Langfuse's)."""
+    """Cost, latency and caching, worked out from our own per-call records (not Langfuse's)."""
     calls = [call for numbers in conversations for call in numbers["calls"]]
     turn_ms = [ms for numbers in conversations for ms in numbers["turn_ms"]]
     call_ms = [call["latency_ms"] for call in calls]
     cost = [sum(call["cost_gbp"] for call in numbers["calls"]) for numbers in conversations]
+    kinds = ("input", "cache_write", "cache_read", "output")
     tokens = {kind: median(sum(call["tokens"][kind] for call in numbers["calls"]) for numbers in conversations)
-              for kind in ("input", "output", "cache_read", "cache_write")}
+              for kind in kinds}
+    total = {kind: sum(call["tokens"][kind] for call in calls) for kind in kinds}
 
-    print(f"\n{len(conversations)} conversations, {len(turn_ms)} driver turns, {len(calls)} model calls")
+    print(f"\n{len(conversations)} conversations, {len(calls)} model calls")
     print(f"Cost per conversation:   median £{median(cost):.3f}, min £{min(cost):.3f}, max £{max(cost):.3f}")
+    print(f"Cost per model call:     median £{median(call['cost_gbp'] for call in calls):.4f}")
     print(f"Latency per model call:  median {median(call_ms) / 1000:.1f} s, max {max(call_ms) / 1000:.1f} s")
-    print(f"Latency per driver turn: median {median(turn_ms) / 1000:.1f} s, max {max(turn_ms) / 1000:.1f} s")
+    if turn_ms:
+        print(f"Latency per driver turn: median {median(turn_ms) / 1000:.1f} s, max {max(turn_ms) / 1000:.1f} s "
+              f"({len(turn_ms)} turns)")
+    else:
+        print("Latency per driver turn: not in these logs (turn latency is logged from spec 06b on)")
+    print("Time to first token:     not recorded, because the agent doesn't stream its replies")
     print("Tokens per conversation, median: "
           + ", ".join(f"{kind.replace('_', ' ')} {count:,.0f}" for kind, count in tokens.items()))
+    report_caching(conversations, total)
     print(f"This run cost £{sum(cost):.2f} (${sum(call['cost_usd'] for call in calls):.2f}).")
     print(f"n = {len(conversations)} is too few for a meaningful p95, so this shows medians and maximums.")
+
+
+def report_caching(conversations, total):
+    """The hit rate, which calls read nothing from the cache, and a warning if caching broke."""
+    sent = total["input"] + total["cache_write"] + total["cache_read"]
+    print(f"Cache hit rate:          {total['cache_read'] / sent:.0%} of input tokens read from the cache")
+    if not total["cache_read"] and not total["cache_write"]:
+        print("No cache reads or writes at all: caching was off for this run.")
+        return
+    misses = [(numbers["id"], number) for numbers in conversations
+              for number, call in enumerate(numbers["calls"], start=1) if not call["tokens"]["cache_read"]]
+    count = sum(len(numbers["calls"]) for numbers in conversations)
+    print(f"Calls with a cache read: {count - len(misses)} of {count}; none on "
+          + (", ".join(f"call {number} of {conversation}" for conversation, number in misses) or "any call"))
+    # The standing check: within a conversation, every call after the first should read
+    # what the one before it wrote. If one doesn't, something in the prefix is changing.
+    for conversation, number in misses:
+        if number > 1:
+            print(f"WARNING: call {number} of conversation {conversation} read nothing from the cache. Has "
+                  f"something in the tools, system prompt or earlier messages started changing between calls?")
+
+
+def from_logs(paths):
+    """Rebuild each conversation's numbers from its log file, to report on an earlier run."""
+    conversations = []
+    for path in paths:
+        numbers = {"id": path.stem, "calls": [], "turn_ms": []}
+        for line in path.read_text(encoding="utf-8").splitlines():
+            event = json.loads(line)
+            if event["event"] == "model_call":
+                numbers["calls"].append(event)
+            elif event["event"] == "turn_latency":
+                numbers["turn_ms"].append(event["latency_ms"])
+        conversations.append(numbers)
+    return conversations
 
 
 def main():
     parser = argparse.ArgumentParser(description="Play the three demo conversations against the real agent.")
     parser.add_argument("--baseline", type=int, metavar="N",
                         help="run each demo N times and report cost and latency; transcripts aren't saved")
+    parser.add_argument("--report", nargs="+", type=Path, metavar="LOG",
+                        help="report on the log files of an earlier run, without running anything")
     args = parser.parse_args()
+    if args.report:
+        report(from_logs(args.report))
+        return
     repeats = args.baseline or 1
 
     load_dotenv(config.ROOT / ".env")

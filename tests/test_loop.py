@@ -183,7 +183,8 @@ def test_request_has_model_prompt_tools_and_history():
     request = client.messages.requests[0]
     assert request["model"] == config.MODEL and request["max_tokens"] == config.MAX_TOKENS
     assert request["tools"] == tool_definitions()          # exactly the tools in the registry
-    assert "Monday 5 October 2026, 10:00" in request["system"]
+    (system,) = request["system"]                          # one block, so it can carry a cache marker
+    assert "Monday 5 October 2026, 10:00" in system["text"]
     assert request["messages"] == [{"role": "user", "content": "How do I get in?"}]
 
 

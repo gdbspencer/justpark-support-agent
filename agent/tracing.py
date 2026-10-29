@@ -303,7 +303,8 @@ def trace_attributes(conversation_id, source, prompt):
     version = prompt_version(prompt)
     return {"session_id": conversation_id, "tags": [source], "trace_name": "driver turn", "version": version,
             "metadata": {"model": config.MODEL, "effort": config.EFFORT, "max_turns": config.MAX_TURNS,
-                         "commit": git_commit(), "prompt_version": version, "prompt_words": len(prompt.split())}}
+                         "commit": git_commit(), "prompt_version": version, "prompt_words": len(prompt.split()),
+                         "prompt_caching": config.PROMPT_CACHING}}
 
 
 def prompt_version(prompt):

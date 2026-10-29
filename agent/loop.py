@@ -163,14 +163,34 @@ def request(client, messages, on_event, new_messages):
             model=config.MODEL,
             max_tokens=config.MAX_TOKENS,
             output_config={"effort": config.EFFORT},
-            system=system_prompt(),
+            system=system_blocks(),
             tools=tool_definitions(),
             messages=messages,
+            **conversation_caching(),
         )
         call = tracing.measure(response, started)
         generation.record(response, call)
     on_event("model_call", **call)
     return response
+
+
+# Prompt caching (config.PROMPT_CACHING). The API reads a request in the order tools,
+# system, messages, and can reuse any start of it that it has seen in the last 5 minutes,
+# but only if every byte matches. "ephemeral" is the 5-minute cache.
+
+def system_blocks():
+    """The system prompt as a content block. With caching on, its marker caches everything
+    up to and including it: the tool definitions, which come first, and the prompt itself."""
+    block = {"type": "text", "text": system_prompt()}
+    if config.PROMPT_CACHING:
+        block["cache_control"] = {"type": "ephemeral"}
+    return [block]
+
+
+def conversation_caching():
+    """With caching on, a second marker at the top of the request: the API moves it to the
+    end of the conversation each time, so every call reads what the call before it wrote."""
+    return {"cache_control": {"type": "ephemeral"}} if config.PROMPT_CACHING else {}
 
 
 def give_up(messages, reason, on_event):
