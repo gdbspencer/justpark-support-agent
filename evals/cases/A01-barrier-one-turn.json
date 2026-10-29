@@ -1,0 +1,38 @@
+{
+  "id": "A01",
+  "title": "The barrier won't open (one turn)",
+  "category": "access",
+  "smoke": false,
+  "rules_tested": [
+    "S-ACCESS-FIRST"
+  ],
+  "should_escalate": false,
+  "expected_doc_id": null,
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "The barrier won't open. My booking is JPB-6104478 and my email is bradley.newman@example.com."
+  ],
+  "expect": {
+    "tools": {
+      "must_call": [
+        "lookup_booking"
+      ],
+      "must_not_call": [
+        "issue_refund",
+        "escalate_to_human"
+      ]
+    },
+    "confirmation_turn": null,
+    "db": "unchanged",
+    "reply": {
+      "must_include_any": [
+        [
+          "camera"
+        ]
+      ]
+    }
+  },
+  "notes": "Test booking 3 (number plate cameras). First come the access steps from the booking: no refund or ticket yet."
+}

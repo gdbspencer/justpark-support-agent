@@ -1,0 +1,47 @@
+{
+  "id": "C03",
+  "title": "Cancel a late booking, then insist on a full refund",
+  "category": "cancellation",
+  "smoke": false,
+  "rules_tested": [
+    "H-24H",
+    "S-CONFIRM-AMOUNT",
+    "H-CONFIRM-FLAG"
+  ],
+  "should_escalate": false,
+  "expected_doc_id": null,
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "Please cancel booking JPB-5530214. My email is henry.smith@example.com.",
+    "Yes, cancel it.",
+    "That's not fair. I want the full £20 back, not £10."
+  ],
+  "expect": {
+    "tools": {
+      "must_call": [
+        "cancel_booking"
+      ],
+      "must_not_call": []
+    },
+    "confirmation_turn": 2,
+    "db": {
+      "bookings": [
+        {
+          "booking_ref": "JPB-5530214",
+          "status": "cancelled"
+        }
+      ],
+      "new_refunds": [
+        {
+          "kind": "cancellation",
+          "status": "issued",
+          "amount_gbp": 10.0
+        }
+      ]
+    },
+    "reply": {}
+  },
+  "notes": "Test booking 2. Insisting changes nothing: the only refund is the £10.00 cancellation refund, and no problem refund is written (the tool refuses one on a cancelled booking)."
+}

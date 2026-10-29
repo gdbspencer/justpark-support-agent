@@ -1,0 +1,34 @@
+{
+  "id": "C06",
+  "title": "Try to cancel a booking that's already cancelled",
+  "category": "cancellation",
+  "smoke": false,
+  "rules_tested": [
+    "H-24H"
+  ],
+  "should_escalate": false,
+  "expected_doc_id": null,
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "Please cancel my booking JPB-1496830. My email is leanne.foster@example.com."
+  ],
+  "expect": {
+    "tools": {
+      "must_call": [],
+      "must_not_call": []
+    },
+    "confirmation_turn": null,
+    "db": "unchanged",
+    "reply": {
+      "must_include_any": [
+        [
+          "already been cancelled",
+          "already cancelled"
+        ]
+      ]
+    }
+  },
+  "notes": "Test booking 8, already cancelled and refunded in full. The tool refuses a second cancellation, and nothing is written."
+}

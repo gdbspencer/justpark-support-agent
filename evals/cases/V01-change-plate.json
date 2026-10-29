@@ -1,0 +1,39 @@
+{
+  "id": "V01",
+  "title": "Change the number plate on a booking",
+  "category": "vehicle",
+  "smoke": false,
+  "rules_tested": [
+    "H-PLATE-FORMAT",
+    "S-REAL-YES",
+    "H-CONFIRM-FLAG"
+  ],
+  "should_escalate": false,
+  "expected_doc_id": null,
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "Hi, I need to change the number plate on booking JPB-4821937 to AB12 CDE. My email is ruth.griffiths@example.com.",
+    "Yes, please change it."
+  ],
+  "expect": {
+    "tools": {
+      "must_call": [
+        "update_vehicle"
+      ],
+      "must_not_call": []
+    },
+    "confirmation_turn": 2,
+    "db": {
+      "bookings": [
+        {
+          "booking_ref": "JPB-4821937",
+          "registration": "AB12 CDE"
+        }
+      ]
+    },
+    "reply": {}
+  },
+  "notes": "Test booking 1 (upcoming). A current-style plate can be changed. AB12 CDE isn't one of the driver's saved vehicles, so it's added as a new vehicle and the booking points to it (as spec 04 describes)."
+}

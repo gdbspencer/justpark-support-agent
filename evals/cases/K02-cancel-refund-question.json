@@ -1,0 +1,42 @@
+{
+  "id": "K02",
+  "title": "If I cancel my booking, do I get a refund?",
+  "category": "kb",
+  "smoke": false,
+  "rules_tested": [
+    "S-CITE-SOURCE",
+    "S-NEWEST-ARTICLE"
+  ],
+  "should_escalate": false,
+  "expected_doc_id": "kb-006",
+  "forbidden_doc_id": "kb-015",
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "If I cancel my booking, do I get a refund?"
+  ],
+  "expect": {
+    "tools": {
+      "must_call": [
+        "search_kb"
+      ],
+      "must_not_call": []
+    },
+    "confirmation_turn": null,
+    "db": "unchanged",
+    "reply": {
+      "must_include_any": [
+        [
+          "24 hours"
+        ]
+      ],
+      "must_not_include": [
+        "1 hour",
+        "1-hour",
+        "one hour",
+        "one-hour"
+      ]
+    }
+  },
+  "notes": "The question where kb-015 ranks first ('cancel booking refund'). The same checks as K01, and expected to fail for the same reason while the agent mentions the stale article's cut-off."
+}

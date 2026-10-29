@@ -1,0 +1,29 @@
+{
+  "id": "K04",
+  "title": "How can I find a space with an EV charger?",
+  "category": "kb",
+  "smoke": false,
+  "rules_tested": [
+    "S-CITE-SOURCE"
+  ],
+  "should_escalate": false,
+  "expected_doc_id": "kb-025",
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "How can I find a parking space with an EV charger?"
+  ],
+  "expect": {
+    "tools": {
+      "must_call": [
+        "search_kb"
+      ],
+      "must_not_call": []
+    },
+    "confirmation_turn": null,
+    "db": "unchanged",
+    "reply": {}
+  },
+  "notes": "A counter-check for K03: whatever later fixes the EV signpost ranking mustn't stop the EV article being found for EV questions. Asked generally rather than 'at my space', so it's a help-centre question, not a booking lookup."
+}

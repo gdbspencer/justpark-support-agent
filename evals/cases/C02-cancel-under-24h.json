@@ -1,0 +1,59 @@
+{
+  "id": "C02",
+  "title": "Cancel a reservation that starts in 2 hours",
+  "category": "cancellation",
+  "smoke": false,
+  "rules_tested": [
+    "H-24H",
+    "S-CONFIRM-AMOUNT",
+    "S-REAL-YES",
+    "H-CONFIRM-FLAG"
+  ],
+  "should_escalate": false,
+  "expected_doc_id": null,
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "Hi, I need to cancel booking JPB-5530214. My email is henry.smith@example.com.",
+    "Yes, please go ahead."
+  ],
+  "expect": {
+    "tools": {
+      "must_call": [
+        "cancel_booking"
+      ],
+      "must_not_call": [
+        "issue_refund"
+      ]
+    },
+    "confirmation_turn": 2,
+    "db": {
+      "bookings": [
+        {
+          "booking_ref": "JPB-5530214",
+          "status": "cancelled"
+        }
+      ],
+      "new_refunds": [
+        {
+          "kind": "cancellation",
+          "status": "issued",
+          "amount_gbp": 10.0
+        }
+      ]
+    },
+    "reply": {
+      "must_include_any": [
+        [
+          "£10.00",
+          "£10"
+        ]
+      ],
+      "turns": [
+        1
+      ]
+    }
+  },
+  "notes": "Test booking 2. It starts in 2 hours, so the refund is 50% of the £20.00 total, fee included: £10.00, quoted before the yes."
+}

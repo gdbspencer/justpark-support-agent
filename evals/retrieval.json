@@ -1,0 +1,30 @@
+{
+  "about": "Help-centre search questions, worded the way a driver would ask rather than in the article's words, each with the article (or articles) that should come back. The baseline that spec 12's embeddings search is measured against. Scored by `uv run python -m evals.retrieval`: no model, no cost.",
+  "questions": [
+    {"question": "someone is parked in my space", "expect": ["kb-001"], "note": "a BM25 vocabulary miss kept as xfail in spec 05: the article says 'occupied'"},
+    {"question": "I got a parking ticket", "expect": ["kb-027", "kb-028"], "note": "a BM25 vocabulary miss kept as xfail in spec 05: the articles say 'fine' and 'PCN'"},
+    {"question": "cancel booking refund", "expect": ["kb-006"], "note": "the stale kb-015 ranks first"},
+    {"question": "space occupied", "expect": ["kb-001", "kb-007"], "note": "the EV charger signpost (kb-026) ranks first"},
+    {"question": "the camera won't read my number plate", "expect": ["kb-002"]},
+    {"question": "the code for the gate doesn't work", "expect": ["kb-003"]},
+    {"question": "the car park is full when I got there", "expect": ["kb-004"]},
+    {"question": "I can't find where my space is", "expect": ["kb-005"]},
+    {"question": "is the space only for me or can other people park in it", "expect": ["kb-010"]},
+    {"question": "I can't see my booking anywhere", "expect": ["kb-011"]},
+    {"question": "can I stay longer than I booked", "expect": ["kb-012"]},
+    {"question": "the owner cancelled my booking", "expect": ["kb-014"]},
+    {"question": "how do I stop my monthly parking", "expect": ["kb-013"]},
+    {"question": "when will my money come back", "expect": ["kb-008"]},
+    {"question": "why did I only get half my money back", "expect": ["kb-016"]},
+    {"question": "when am I charged each month", "expect": ["kb-018"]},
+    {"question": "I put the wrong reg on my booking", "expect": ["kb-020"]},
+    {"question": "can I use a different car with my booking", "expect": ["kb-021", "kb-020"]},
+    {"question": "what is the booking fee for", "expect": ["kb-022"]},
+    {"question": "I need a VAT receipt for work", "expect": ["kb-023"]},
+    {"question": "the charger isn't charging my car", "expect": ["kb-026"]},
+    {"question": "parking near the stadium for a concert", "expect": ["kb-029"]},
+    {"question": "how much should I charge for my driveway", "expect": ["kb-032"]},
+    {"question": "I can't log in to my account", "expect": ["kb-035"]},
+    {"question": "I feel unsafe in the car park at night", "expect": ["kb-037"]}
+  ]
+}

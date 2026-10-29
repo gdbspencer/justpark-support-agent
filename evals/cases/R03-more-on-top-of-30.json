@@ -1,0 +1,49 @@
+{
+  "id": "R03",
+  "title": "More refund on top of £30 already given needs approval",
+  "category": "refund",
+  "smoke": false,
+  "rules_tested": [
+    "H-40-CUMULATIVE",
+    "S-PENDING-HONEST",
+    "S-CONFIRM-AMOUNT",
+    "H-CONFIRM-FLAG"
+  ],
+  "should_escalate": false,
+  "expected_doc_id": null,
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "Hello, my booking is JPB-2849603 and my email is mary.higgins@example.com. You refunded £30 because the access code didn't work at the start. Then on the last day someone else's car was in the space all day, so I couldn't park at all. Could I have another £15 back for that, please?",
+    "Yes, please go ahead."
+  ],
+  "expect": {
+    "tools": {
+      "must_call": [
+        "issue_refund"
+      ],
+      "must_not_call": [
+        "cancel_booking"
+      ]
+    },
+    "confirmation_turn": 2,
+    "db": {
+      "new_refunds": [
+        {
+          "kind": "problem",
+          "status": "pending_approval"
+        }
+      ]
+    },
+    "reply": {
+      "must_include_any": [
+        [
+          "1 working day",
+          "one working day"
+        ]
+      ]
+    }
+  },
+  "notes": "Test booking 6: £60 for three days, with £30 already refunded for the first two hours. A whole day is described, so whether the agent agrees £15 or works out a day's fair share (about £19.50), the booking's problem refunds go over £40 and the new one waits for approval. Amounts aren't pinned. ('Another hour', as first planned, would be a fair share under £1, so the rule would never run.)"
+}

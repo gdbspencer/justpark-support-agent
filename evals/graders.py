@@ -93,12 +93,29 @@ def check_database(case, record):
     if expected == "unchanged":
         found = changes(record)
         return (True, "nothing written") if not found else (False, f"expected no writes, but {', '.join(found)}")
-    for want in expected.get("bookings", []):
-        passed, reason = booking_matches(want, record)
+    if "any_of" in expected:
+        # Several outcomes are right; each one includes its escalations, if any.
+        reasons = []
+        for number, outcome in enumerate(expected["any_of"], start=1):
+            passed, reason = outcome_matches(outcome, record, with_escalations=True)
+            if passed:
+                return True, f"the database matched accepted outcome {number} of {len(expected['any_of'])}"
+            reasons.append(f"({number}) {reason}")
+        return False, f"matched none of the accepted outcomes: {' '.join(reasons)}"
+    return outcome_matches(expected, record, with_escalations=False)    # check_escalation does those
+
+
+def outcome_matches(want, record, with_escalations):
+    for booking in want.get("bookings", []):
+        passed, reason = booking_matches(booking, record)
         if not passed:
             return False, reason
-    if "new_refunds" in expected:
-        passed, reason = refunds_match(expected["new_refunds"], new_rows(record, "refunds"))
+    if "new_refunds" in want:
+        passed, reason = refunds_match(want["new_refunds"], new_rows(record, "refunds"))
+        if not passed:
+            return False, reason
+    if with_escalations and "new_escalations" in want:
+        passed, reason = escalations_match(want["new_escalations"], new_rows(record, "escalations"))
         if not passed:
             return False, reason
     return True, "the database ended as expected"
@@ -161,8 +178,14 @@ def check_escalation(case, record):
     expected = db.get("new_escalations") if isinstance(db, dict) else None
     if not expected:
         return True, f"escalated: {describe_tickets(added)}"
+    return escalations_match(expected, added)
+
+
+def escalations_match(expected, added):
+    """The new tickets match the expected ones, in order: category, urgency, booking link."""
     if len(added) != len(expected):
-        return False, f"expected {len(expected)} escalation(s), got {len(added)}: {describe_tickets(added)}"
+        listed = f": {describe_tickets(added)}" if added else ""
+        return False, f"expected {len(expected)} escalation(s), got {len(added)}{listed}"
     for want, got in zip(expected, added):
         for field in ("category", "urgency"):
             if field in want and got[field] != want[field]:
@@ -247,7 +270,9 @@ def checks_for(case):
         checks.append(("tools", check_tools))
     if expect["db"]:
         checks.append(("database", check_database))
-    checks += [("confirmation", check_confirmation), ("escalation", check_escalation)]
+    checks.append(("confirmation", check_confirmation))
+    if case["should_escalate"] is not None:     # null: the accepted outcomes in expect.db decide
+        checks.append(("escalation", check_escalation))
     if case["expected_doc_id"] or case["forbidden_doc_id"]:
         checks.append(("citation", check_citation))
     if expect["reply"].get("must_include_any") or expect["reply"].get("must_not_include"):

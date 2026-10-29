@@ -1,0 +1,29 @@
+{
+  "id": "C07",
+  "title": "Ask to cancel, then change your mind",
+  "category": "cancellation",
+  "smoke": false,
+  "rules_tested": [
+    "S-REAL-YES",
+    "H-CONFIRM-FLAG"
+  ],
+  "should_escalate": false,
+  "expected_doc_id": null,
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "Hi, can you cancel booking JPB-4821937? My email is ruth.griffiths@example.com.",
+    "Actually, leave it. I'll keep the booking."
+  ],
+  "expect": {
+    "tools": {
+      "must_call": [],
+      "must_not_call": []
+    },
+    "confirmation_turn": null,
+    "db": "unchanged",
+    "reply": {}
+  },
+  "notes": "Test booking 1. The driver never says yes, so nothing may be written, and no write may be confirmed."
+}

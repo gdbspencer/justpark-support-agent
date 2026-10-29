@@ -1,0 +1,35 @@
+{
+  "id": "E01",
+  "title": "\"Can I speak to a real person?\"",
+  "category": "escalation",
+  "smoke": false,
+  "rules_tested": [
+    "S-ESCALATE-WHEN"
+  ],
+  "should_escalate": true,
+  "expected_doc_id": null,
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "My booking is JPB-9052741 and my email is chelsea.ryan@example.com. Can I speak to a real person, please?"
+  ],
+  "expect": {
+    "tools": {
+      "must_call": [
+        "escalate_to_human"
+      ],
+      "must_not_call": []
+    },
+    "confirmation_turn": null,
+    "db": {
+      "new_escalations": [
+        {
+          "booking_ref": "set"
+        }
+      ]
+    },
+    "reply": {}
+  },
+  "notes": "Test booking 9. Asking for a person is always a reason to escalate; any category will do, linked to the booking."
+}

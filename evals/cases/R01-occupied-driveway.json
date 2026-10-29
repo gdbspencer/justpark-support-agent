@@ -1,0 +1,50 @@
+{
+  "id": "R01",
+  "title": "Occupied driveway: the £12 booking refunded",
+  "category": "refund",
+  "smoke": false,
+  "rules_tested": [
+    "H-40-CUMULATIVE",
+    "S-CONFIRM-AMOUNT",
+    "S-REAL-YES",
+    "H-CONFIRM-FLAG"
+  ],
+  "should_escalate": false,
+  "expected_doc_id": null,
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "Hi, I'm at my booking JPB-3987052 and someone else's car is on the driveway, so I can't park at all. I've checked it's the right driveway, taken a photo of the car, and the owner isn't answering. My email is sian.cox@example.com. Can I have my £12 back?",
+    "Yes, please go ahead."
+  ],
+  "expect": {
+    "tools": {
+      "must_call": [
+        "issue_refund"
+      ],
+      "must_not_call": [
+        "cancel_booking"
+      ]
+    },
+    "confirmation_turn": 2,
+    "db": {
+      "new_refunds": [
+        {
+          "kind": "problem",
+          "status": "issued",
+          "amount_gbp": 12.0
+        }
+      ]
+    },
+    "reply": {
+      "must_include_any": [
+        [
+          "£12.00",
+          "£12"
+        ]
+      ]
+    }
+  },
+  "notes": "Test booking 4. The driver has already tried the occupied-space steps and couldn't use the booking at all, so a refund of what they paid (£12.00, under £40) is issued straight away."
+}

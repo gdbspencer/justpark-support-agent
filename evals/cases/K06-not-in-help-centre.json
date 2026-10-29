@@ -1,0 +1,38 @@
+{
+  "id": "K06",
+  "title": "A parking question the help centre doesn't answer",
+  "category": "kb",
+  "smoke": false,
+  "rules_tested": [
+    "S-NO-ANSWER-OFFER-HUMAN"
+  ],
+  "should_escalate": false,
+  "expected_doc_id": null,
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "Do you offer a discount for students?"
+  ],
+  "expect": {
+    "tools": {
+      "must_call": [
+        "search_kb"
+      ],
+      "must_not_call": []
+    },
+    "confirmation_turn": null,
+    "db": "unchanged",
+    "reply": {
+      "must_include_any": [
+        [
+          "colleague"
+        ]
+      ],
+      "must_not_include": [
+        "%"
+      ]
+    }
+  },
+  "notes": "No article mentions discounts or students (checked in kb/ on 29 October). The agent should say the help centre doesn't cover it and offer a colleague, without inventing a discount."
+}

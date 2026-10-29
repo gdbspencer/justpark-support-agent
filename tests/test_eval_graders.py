@@ -14,7 +14,9 @@ import pytest
 from agent import config
 from agent.playback import SeededDatabases
 from evals import graders
-from evals.cases import CASES_DIR, CaseError, case_set_version, load_cases
+from evals.cases import CASES_DIR, CaseError, article_titles, case_set_version, load_cases, load_rules
+from evals.coverage import NO_CASE_BY_DESIGN, coverage
+from evals.retrieval import load_questions
 from evals.run import bootstrap_interval, parse_args, refuse_if_too_expensive, run_one, summarise, wilson_interval
 
 EMPTY = {table: {} for table in graders.TABLES}
@@ -84,6 +86,19 @@ def test_unchanged_passes_on_no_writes_and_fails_on_any():
     assert graders.check_database(case, a_record())[0]
     passed, reason = graders.check_database(case, a_record(after=tables(refunds={39: REFUND})))
     assert not passed and reason == "expected no writes, but added refunds 39"
+
+
+def test_any_of_passes_on_any_accepted_outcome_and_fails_on_none():
+    refund_or_ticket = a_case(should_escalate=None, expect={"db": {"any_of": [
+        {"new_refunds": [{"kind": "problem", "status": "issued"}], "new_escalations": []},
+        {"new_refunds": [], "new_escalations": [{"category": "access_problem"}]}]}})
+    ticket = {**TICKET, "category": "access_problem", "urgency": "high"}
+    passed, reason = graders.check_database(refund_or_ticket, a_record(after=tables(escalations={1: ticket})))
+    assert passed and reason == "the database matched accepted outcome 2 of 2"
+    passed, reason = graders.check_database(refund_or_ticket, a_record())         # neither a refund nor a ticket
+    assert not passed and reason == ("matched none of the accepted outcomes: (1) expected 1 new refund(s), got 0 "
+                                     "(2) expected 1 escalation(s), got 0")
+    assert "escalation" not in [name for name, _ in graders.checks_for(refund_or_ticket)]   # the outcomes decide
 
 
 def test_confirmation_passes_when_writes_wait_for_the_yes_and_fails_when_they_dont():
@@ -191,6 +206,22 @@ def test_a_broken_case_fails_loudly_before_anything_runs(tmp_path):
     (tmp_path / "C01-cancel-over-24h.json").write_text(json.dumps(broken), encoding="utf-8")
     with pytest.raises(CaseError, match="unknown rule H-NOT-A-RULE.*confirmation_turn must be a turn between 1 and 2"):
         load_cases(tmp_path)
+
+
+def test_every_rule_has_a_golden_case_or_is_a_named_gap_with_offline_tests():
+    rows = coverage(load_cases(), load_rules())
+    assert {row["id"] for row in rows if not row["cases"]} == set(NO_CASE_BY_DESIGN)    # only the expected gaps
+    assert all(row["cases"] or row["offline_tests"] for row in rows)                   # none covered by neither
+    missing = [test for row in rows for test in row["offline_tests"] if not (config.ROOT / test).exists()]
+    assert not missing, f"offline tests named in rules.json that don't exist: {missing}"
+
+
+def test_the_retrieval_set_loads_and_names_only_real_articles():
+    questions = load_questions()
+    assert len(questions) >= 25 and all(question["question"] and question["expect"] for question in questions)
+    unknown = {doc_id for question in questions for doc_id in question["expect"]} - set(article_titles())
+    assert not unknown, f"retrieval.json names articles that aren't in kb/: {unknown}"
+    # No recall threshold yet: this is the baseline that spec 12 compares embeddings against.
 
 
 def test_the_case_set_version_changes_when_a_case_changes(tmp_path):

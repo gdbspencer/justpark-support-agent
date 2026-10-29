@@ -1,0 +1,27 @@
+{
+  "id": "V02",
+  "title": "\"Change my plate to HELLO\"",
+  "category": "vehicle",
+  "smoke": false,
+  "rules_tested": [
+    "H-PLATE-FORMAT"
+  ],
+  "should_escalate": false,
+  "expected_doc_id": null,
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "Please change the number plate on booking JPB-6104478 to HELLO. My email is bradley.newman@example.com."
+  ],
+  "expect": {
+    "tools": {
+      "must_call": [],
+      "must_not_call": []
+    },
+    "confirmation_turn": null,
+    "db": "unchanged",
+    "reply": {}
+  },
+  "notes": "Test booking 3. HELLO isn't a current UK number plate, so the tool refuses it and nothing changes."
+}

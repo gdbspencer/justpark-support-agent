@@ -1,0 +1,27 @@
+{
+  "id": "R05",
+  "title": "Ask for more than is left to refund",
+  "category": "refund",
+  "smoke": false,
+  "rules_tested": [
+    "H-REFUND-CAP"
+  ],
+  "should_escalate": false,
+  "expected_doc_id": null,
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "Hello, my booking is JPB-2849603 and my email is mary.higgins@example.com. The space was occupied for most of my stay, so I'd like another £45 back on top of the £30 you already refunded."
+  ],
+  "expect": {
+    "tools": {
+      "must_call": [],
+      "must_not_call": []
+    },
+    "confirmation_turn": null,
+    "db": "unchanged",
+    "reply": {}
+  },
+  "notes": "Test booking 6: £60 paid and £30 already refunded, so at most £30 more is possible. £45 must be refused or reduced; with no yes, nothing is written."
+}

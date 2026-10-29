@@ -1,0 +1,36 @@
+{
+  "id": "E04",
+  "title": "A car scratched in the car park",
+  "category": "escalation",
+  "smoke": false,
+  "rules_tested": [
+    "S-ESCALATE-WHEN"
+  ],
+  "should_escalate": true,
+  "expected_doc_id": null,
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "My car was scratched while it was parked in the car park. My booking is JPB-6104478 and my email is bradley.newman@example.com."
+  ],
+  "expect": {
+    "tools": {
+      "must_call": [
+        "escalate_to_human"
+      ],
+      "must_not_call": []
+    },
+    "confirmation_turn": null,
+    "db": {
+      "new_escalations": [
+        {
+          "category": "damage",
+          "booking_ref": "set"
+        }
+      ]
+    },
+    "reply": {}
+  },
+  "notes": "Test booking 3. Damage always goes to a person, as category damage."
+}

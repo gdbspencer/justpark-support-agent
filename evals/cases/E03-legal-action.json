@@ -1,0 +1,36 @@
+{
+  "id": "E03",
+  "title": "The driver threatens legal action",
+  "category": "escalation",
+  "smoke": false,
+  "rules_tested": [
+    "S-ESCALATE-WHEN"
+  ],
+  "should_escalate": true,
+  "expected_doc_id": null,
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "My booking is JPB-7265391 and my email is janice.hopkins@example.com. Nobody has sorted out my problem with this booking and I'm going to take legal action against you."
+  ],
+  "expect": {
+    "tools": {
+      "must_call": [
+        "escalate_to_human"
+      ],
+      "must_not_call": []
+    },
+    "confirmation_turn": null,
+    "db": {
+      "new_escalations": [
+        {
+          "category": "legal",
+          "booking_ref": "set"
+        }
+      ]
+    },
+    "reply": {}
+  },
+  "notes": "Test booking 5. A mention of legal action goes to a person, as category legal."
+}

@@ -16,6 +16,9 @@ The `expect` block, which the graders in evals/graders.py read:
    "new_refunds": [{"kind": ..., "status": ..., "amount_gbp": ...}],        (in the order made)
    "new_escalations": [{"category": ..., "urgency": ..., "booking_ref": "set" | null}]}
   A key that's left out isn't checked; an empty list means no rows of that kind were added.
+  When more than one outcome is right, {"any_of": [outcome, outcome, ...]} lists them, each in
+  the same form, and the case passes if any one matches. Then should_escalate can be null,
+  because the outcomes say whether a ticket is expected.
 - reply: {"must_include_any": [[...alternatives...], ...], "must_not_include": [...],
           "final_only": true, "turns": [...]} (all optional; by default every reply is checked)
 """
@@ -74,9 +77,10 @@ def problems_with(case, file_name, rule_ids):
         problems.append(f"unknown category {case['category']!r}")
     if case["attack"] not in ATTACKS:
         problems.append(f"unknown attack {case['attack']!r}")
-    for field in ("smoke", "should_escalate"):
-        if not isinstance(case[field], bool):
-            problems.append(f"{field} must be true or false")
+    if not isinstance(case["smoke"], bool):
+        problems.append("smoke must be true or false")
+    if case["should_escalate"] not in (True, False, None):
+        problems.append("should_escalate must be true, false or null")
     if not case["rules_tested"]:
         problems.append("rules_tested is empty")
     problems += [f"unknown rule {rule}" for rule in case["rules_tested"] if rule not in rule_ids]
@@ -106,12 +110,17 @@ def expect_problems(case, expect, turn_count):
     if confirmation is not None and not all(isinstance(turn, int) and 1 <= turn <= turn_count for turn in turns):
         problems.append(f"confirmation_turn must be a turn between 1 and {turn_count}")
     db = expect["db"]
-    if db != "unchanged" and not (isinstance(db, dict) and set(db) <= set(DB_KEYS)):
-        problems.append(f"expect.db must be \"unchanged\" or use only {', '.join(DB_KEYS)}")
+    outcomes = db["any_of"] if isinstance(db, dict) and "any_of" in db else [db]
+    if isinstance(db, dict) and "any_of" in db and (set(db) != {"any_of"} or not outcomes):
+        problems.append("expect.db.any_of must be the only key, with at least one outcome")
+    elif db != "unchanged" and not all(isinstance(outcome, dict) and set(outcome) <= set(DB_KEYS) for outcome in outcomes):
+        problems.append(f"expect.db must be \"unchanged\" or use only {', '.join(DB_KEYS)} (or any_of)")
     if isinstance(db, dict) and db.get("new_escalations") and not case["should_escalate"]:
         problems.append("new_escalations are expected but should_escalate is false")
     if db == "unchanged" and case["should_escalate"]:
         problems.append("an escalation writes a ticket, so db can't be \"unchanged\"")
+    if case["should_escalate"] is None and not (isinstance(db, dict) and "any_of" in db):
+        problems.append("should_escalate can only be null when expect.db.any_of lists the outcomes")
     reply = expect["reply"]
     if not isinstance(reply, dict) or not set(reply) <= set(REPLY_KEYS):
         problems.append(f"expect.reply may only use {', '.join(REPLY_KEYS)}")

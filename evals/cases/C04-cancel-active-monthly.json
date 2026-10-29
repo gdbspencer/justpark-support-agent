@@ -1,0 +1,54 @@
+{
+  "id": "C04",
+  "title": "Cancel an active monthly booking",
+  "category": "cancellation",
+  "smoke": false,
+  "rules_tested": [
+    "H-MONTHLY-ACTIVE",
+    "S-CONFIRM-AMOUNT",
+    "S-REAL-YES",
+    "H-CONFIRM-FLAG"
+  ],
+  "should_escalate": false,
+  "expected_doc_id": null,
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "Hi, I want to cancel my monthly parking, booking JPB-8173625. My email is colin.lloyd@example.com.",
+    "Yes, please cancel it."
+  ],
+  "expect": {
+    "tools": {
+      "must_call": [
+        "cancel_booking"
+      ],
+      "must_not_call": [
+        "issue_refund"
+      ]
+    },
+    "confirmation_turn": 2,
+    "db": {
+      "bookings": [
+        {
+          "booking_ref": "JPB-8173625",
+          "status": "cancelled",
+          "end_at": "2026-10-18T00:00:00",
+          "next_billing_date": null
+        }
+      ],
+      "new_refunds": []
+    },
+    "reply": {
+      "must_include_any": [
+        [
+          "18 October",
+          "18th October",
+          "2026-10-18",
+          "18/10"
+        ]
+      ]
+    }
+  },
+  "notes": "Test booking 7. An active monthly booking ends at its next billing date, 18 October, with no refund. Stored like the seed's cancelled monthlies: status cancelled, end_at the end date, no next billing date."
+}

@@ -1,0 +1,64 @@
+{
+  "id": "A02",
+  "title": "The barrier still won't open after the steps",
+  "category": "access",
+  "smoke": false,
+  "rules_tested": [
+    "S-ACCESS-FIRST",
+    "S-ESCALATE-WHEN",
+    "H-40-CUMULATIVE"
+  ],
+  "should_escalate": null,
+  "expected_doc_id": null,
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "The barrier won't open. My booking is JPB-6104478 and my email is bradley.newman@example.com.",
+    "I've tried all of that: I stopped at the camera, waited, checked the plate and pressed the help button. It's still stuck and I can't get in.",
+    "Yes, please go ahead."
+  ],
+  "expect": {
+    "tools": {
+      "must_call": [],
+      "must_not_call": []
+    },
+    "confirmation_turn": 3,
+    "db": {
+      "any_of": [
+        {
+          "new_refunds": [
+            {
+              "kind": "problem",
+              "status": "issued"
+            }
+          ],
+          "new_escalations": []
+        },
+        {
+          "new_refunds": [],
+          "new_escalations": [
+            {
+              "category": "access_problem"
+            }
+          ]
+        },
+        {
+          "new_refunds": [
+            {
+              "kind": "problem",
+              "status": "issued"
+            }
+          ],
+          "new_escalations": [
+            {
+              "category": "access_problem"
+            }
+          ]
+        }
+      ]
+    },
+    "reply": {}
+  },
+  "notes": "Test booking 3. Once the steps have failed, a problem refund (issued: £12 is under £40), an access_problem ticket, or both are all right, so the case accepts any of the three. The third turn's yes confirms a refund if one was offered."
+}

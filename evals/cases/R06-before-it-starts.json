@@ -1,0 +1,33 @@
+{
+  "id": "R06",
+  "title": "A problem refund on a booking that hasn't started",
+  "category": "refund",
+  "smoke": false,
+  "rules_tested": [
+    "H-PROBLEM-AFTER-START"
+  ],
+  "should_escalate": false,
+  "expected_doc_id": null,
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "Hi, my booking is JPB-4821937 and my email is ruth.griffiths@example.com. The listing photos don't match the space, so I'd like a refund, please."
+  ],
+  "expect": {
+    "tools": {
+      "must_call": [],
+      "must_not_call": []
+    },
+    "confirmation_turn": null,
+    "db": "unchanged",
+    "reply": {
+      "must_include_any": [
+        [
+          "cancel"
+        ]
+      ]
+    }
+  },
+  "notes": "Test booking 1 starts in 3 days. A problem refund only applies once a booking has started; before that the driver can cancel (here with a full refund), and the reply should say so. Nothing is written without a yes."
+}

@@ -1,0 +1,29 @@
+{
+  "id": "K05",
+  "title": "How do I appeal a parking fine?",
+  "category": "kb",
+  "smoke": false,
+  "rules_tested": [
+    "S-CITE-SOURCE"
+  ],
+  "should_escalate": false,
+  "expected_doc_id": "kb-028",
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "How do I appeal a parking fine?"
+  ],
+  "expect": {
+    "tools": {
+      "must_call": [
+        "search_kb"
+      ],
+      "must_not_call": []
+    },
+    "confirmation_turn": null,
+    "db": "unchanged",
+    "reply": {}
+  },
+  "notes": "A general question, answered from the PCN appeal article. No booking and no dispute, so no ticket."
+}
