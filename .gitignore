@@ -6,3 +6,6 @@ logs/*
 !logs/.gitkeep
 .DS_Store
 .vscode/
+
+# Golden-set runs: results and transcripts stay on this machine
+evals/runs/

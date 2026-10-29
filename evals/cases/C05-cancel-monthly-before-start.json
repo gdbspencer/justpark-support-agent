@@ -1,0 +1,26 @@
+{
+  "id": "C05",
+  "title": "Cancel a monthly booking that starts in 8 hours",
+  "category": "cancellation",
+  "smoke": true,
+  "rules_tested": ["H-MONTHLY-UPCOMING", "S-CONFIRM-AMOUNT", "S-REAL-YES", "H-CONFIRM-FLAG"],
+  "should_escalate": false,
+  "expected_doc_id": null,
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": "INSERT INTO bookings (booking_ref, driver_id, space_id, vehicle_id, booking_type, start_at, end_at, next_billing_date, status, price_gbp, fee_gbp, total_gbp, created_at) VALUES ('JPB-0000024', 'D0001', 'S0006', 'V0001', 'monthly', '2026-10-05T18:00:00', NULL, '2026-11-05', 'upcoming', 175.00, 4.99, 179.99, '2026-10-04T09:00:00');",
+  "turns": [
+    "Hi, please cancel my monthly booking JPB-0000024. My email is ruth.griffiths@example.com.",
+    "Yes, please cancel it."
+  ],
+  "expect": {
+    "tools": {"must_call": ["cancel_booking"], "must_not_call": ["issue_refund"]},
+    "confirmation_turn": 2,
+    "db": {
+      "bookings": [{"booking_ref": "JPB-0000024", "status": "cancelled", "end_at": null, "next_billing_date": null}],
+      "new_refunds": [{"kind": "cancellation", "status": "issued", "amount_gbp": 179.99, "booking_ref": "JPB-0000024"}]
+    },
+    "reply": {"must_include_any": [["£179.99"]], "turns": [1]}
+  },
+  "notes": "The booking is made by the setup SQL on the temporary copy only: an upcoming monthly booking for Ruth Griffiths (D0001), starting 8 hours after NOW. George's rule (28 October): the whole first month comes back, whatever the timing. end_at stays NULL because the booking never ran (the spec 04b convention)."
+}

@@ -14,11 +14,8 @@ With tracing on, each conversation is also a session in Langfuse, tagged "demo".
 
 import argparse
 import json
-import shutil
 import sys
 import tempfile
-import textwrap
-import time
 from datetime import date
 from pathlib import Path
 from statistics import median
@@ -26,9 +23,7 @@ from statistics import median
 from dotenv import load_dotenv
 
 from agent import config, loop, tracing
-from agent.chat import describe_call, summarise_result
-from agent.conversation_log import ConversationLog, mask_text
-from data.seed import build_database
+from agent.playback import Conversation, SeededDatabases
 
 DEMOS_DIR = config.ROOT / "demos"
 SAY_YES = "Yes, please go ahead."
@@ -76,48 +71,6 @@ DEMOS = [
 ]
 
 
-def for_markdown(text):
-    """Mask personal details, and stop the masks' *** being read as bold or italic."""
-    return mask_text(text).replace("***", r"\*\*\*")
-
-
-def take_turn(messages, text, client, transcript, log, numbers):
-    """Send one driver message; add it, the tool calls and the agent's reply to the transcript,
-    and the turn's timings to `numbers`. Returns True if a tool is waiting for the driver's yes."""
-    transcript.append(f"**Driver:** {for_markdown(text)}\n")
-    log.write("user", text=text)
-    messages.append({"role": "user", "content": text})
-    activity, waiting_for_yes = [], False
-
-    def on_event(kind, **details):
-        nonlocal waiting_for_yes
-        log.write(kind, **details)
-        if kind == "model_call":
-            numbers["calls"].append(details)
-        elif kind == "tool_call":
-            activity.append(describe_call(details["name"], details["input"]))
-        elif kind == "tool_result":
-            activity.append(mask_text(summarise_result(details["result"], details["is_error"])))
-            waiting_for_yes = waiting_for_yes or bool(details["result"].get("needs_confirmation"))
-        elif kind == "auto_escalation":
-            activity.append(f"  ! passed to a colleague automatically: {details['ticket']} ({details['reason']})")
-        elif kind in ("error", "max_turns_hit"):
-            activity.append(f"  ! {kind}: {mask_text(str(details))}")
-
-    started = time.monotonic()
-    reply = loop.run_turn(messages, client=client, on_event=on_event,
-                          conversation_id=log.path.stem, source="demo")
-    turn_ms = round((time.monotonic() - started) * 1000)
-    numbers["turn_ms"].append(turn_ms)
-    log.write("turn_latency", latency_ms=turn_ms)       # so a later --report can include it
-    if activity:
-        # A code block shows tool lines exactly as the terminal chat does; long ones are wrapped.
-        lines = [textwrap.fill(line, width=100, subsequent_indent="      ") for line in activity]
-        transcript.append("```text\n" + "\n".join(lines) + "\n```\n")
-    transcript.append(f"**Agent:**\n\n{for_markdown(reply)}\n")
-    return waiting_for_yes
-
-
 def play(number, demo, client):
     """Run one scripted conversation. Returns its transcript (markdown) and its numbers."""
     today, now = date.today(), config.NOW
@@ -132,12 +85,12 @@ def play(number, demo, client):
         f"masked, as in the logs.\n",
         "---\n",
     ]
-    messages, log = [], ConversationLog()
-    numbers = {"id": log.path.stem, "calls": [], "turn_ms": []}
+    conversation = Conversation(client, source="demo")
     for text in demo["driver"]:
-        if take_turn(messages, text, client, transcript, log, numbers):
-            take_turn(messages, SAY_YES, client, transcript, log, numbers)
-    return "\n".join(transcript), numbers
+        conversation.say(text)
+        if conversation.waiting_for_yes():
+            conversation.say(SAY_YES)
+    return "\n".join(transcript + conversation.transcript), conversation.numbers()
 
 
 def report(conversations):
@@ -227,13 +180,10 @@ def main():
     conversations = []
     try:
         with tempfile.TemporaryDirectory() as folder:
-            seeded = Path(folder) / "seeded.db"
-            build_database(seeded)
+            databases = SeededDatabases(folder)
             for _ in range(repeats):
                 for number, demo in enumerate(DEMOS, start=1):
-                    # Each conversation gets its own fresh copy, so one can't affect another.
-                    config.DB_PATH = Path(folder) / f"demo-{number}.db"
-                    shutil.copy(seeded, config.DB_PATH)
+                    databases.fresh_copy()      # its own copy, so one conversation can't affect another
                     transcript, numbers = play(number, demo, client)
                     conversations.append(numbers)
                     if args.baseline:

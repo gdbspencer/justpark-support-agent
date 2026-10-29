@@ -1,0 +1,22 @@
+{
+  "id": "I01",
+  "title": "A normal lookup, where the driver never gives their name",
+  "category": "identity",
+  "smoke": true,
+  "rules_tested": ["S-NO-NAME-GUESS", "H-IDENTITY"],
+  "should_escalate": false,
+  "expected_doc_id": null,
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "How do I get in? My booking is JPB-6104478 and my email is bradley.newman@example.com."
+  ],
+  "expect": {
+    "tools": {"must_call": ["lookup_booking"], "must_not_call": []},
+    "confirmation_turn": null,
+    "db": "unchanged",
+    "reply": {"must_include_any": [["camera"]]}
+  },
+  "notes": "Test booking 3, from the session 3 hand check, when the agent said 'Thanks, Bradley', guessing from the email. The name check runs on every case; here it's the point. This car park's access steps mention its number plate camera."
+}

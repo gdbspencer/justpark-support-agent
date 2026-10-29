@@ -62,16 +62,17 @@ def ignore(kind, **details):
     """Default event handler: do nothing. chat.py passes one that prints and logs."""
 
 
-def run_turn(messages, client=None, on_event=ignore, conversation_id=None, source="chat"):
+def run_turn(messages, client=None, on_event=ignore, conversation_id=None, source="chat", labels=None):
     """Reply to the driver's latest message.
 
     `messages` is the whole conversation so far, ending with the driver's message.
     Every step of this turn is appended to it, so the next turn has the full history.
     With tracing on, the turn becomes one trace in the conversation's session; `source`
-    ("chat", "demo" or "eval") becomes its tag.
+    ("chat", "demo" or "eval") becomes its tag, and `labels` (such as an eval's case id)
+    are added to its metadata.
     """
     client = client or default_client()
-    with tracing.turn(conversation_id, source, last_driver_message(messages), system_prompt()) as trace:
+    with tracing.turn(conversation_id, source, last_driver_message(messages), system_prompt(), labels) as trace:
         reply, ending = respond(messages, client, on_event)
         trace.finish(reply, ending)
     return reply

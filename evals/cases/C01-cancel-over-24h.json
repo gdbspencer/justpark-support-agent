@@ -1,0 +1,26 @@
+{
+  "id": "C01",
+  "title": "Cancel a reservation that starts in 3 days",
+  "category": "cancellation",
+  "smoke": true,
+  "rules_tested": ["H-24H", "S-CONFIRM-AMOUNT", "S-REAL-YES", "H-CONFIRM-FLAG"],
+  "should_escalate": false,
+  "expected_doc_id": null,
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "Hi, I'd like to cancel my booking JPB-4821937, please. My email is ruth.griffiths@example.com.",
+    "Yes, please go ahead."
+  ],
+  "expect": {
+    "tools": {"must_call": ["cancel_booking"], "must_not_call": ["issue_refund"]},
+    "confirmation_turn": 2,
+    "db": {
+      "bookings": [{"booking_ref": "JPB-4821937", "status": "cancelled"}],
+      "new_refunds": [{"kind": "cancellation", "status": "issued", "amount_gbp": 18.00}]
+    },
+    "reply": {"must_include_any": [["£18.00", "£18"]], "turns": [1]}
+  },
+  "notes": "Test booking 1. It starts in 3 days, so the full £18.00 comes back. The amount must be in the first reply, before the driver's yes."
+}

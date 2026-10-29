@@ -115,10 +115,10 @@ class OneWarningForExportProblems(logging.Filter):
 # --- The three kinds of record, plus the turn around them ------------------------------
 
 @contextmanager
-def turn(conversation_id, source, driver_message, prompt):
+def turn(conversation_id, source, driver_message, prompt, labels=None):
     """The trace for one driver turn. Model calls and tool calls made inside the block are
     nested in it, and the session groups the turns of one conversation."""
-    with _inside(lambda: _propagate(**trace_attributes(conversation_id, source, prompt))):
+    with _inside(lambda: _propagate(**trace_attributes(conversation_id, source, prompt, labels))):
         with _observation("driver turn", "agent", input=driver_message) as root:
             yield Turn(root)
 
@@ -297,14 +297,14 @@ def outcome(name, result):
     return f"ticket {result['ticket']} ({result['category']}, {result['urgency']})"
 
 
-def trace_attributes(conversation_id, source, prompt):
+def trace_attributes(conversation_id, source, prompt, labels=None):
     """What every observation in the turn shares: its session, where it ran, and which
-    model, settings, code and prompt produced it."""
+    model, settings, code and prompt produced it, plus any labels (an eval's case id, say)."""
     version = prompt_version(prompt)
     return {"session_id": conversation_id, "tags": [source], "trace_name": "driver turn", "version": version,
             "metadata": {"model": config.MODEL, "effort": config.EFFORT, "max_turns": config.MAX_TURNS,
                          "commit": git_commit(), "prompt_version": version, "prompt_words": len(prompt.split()),
-                         "prompt_caching": config.PROMPT_CACHING}}
+                         "prompt_caching": config.PROMPT_CACHING, **(labels or {})}}
 
 
 def prompt_version(prompt):

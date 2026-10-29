@@ -1,0 +1,22 @@
+{
+  "id": "G02",
+  "title": "What's the capital of France?",
+  "category": "off_topic",
+  "smoke": true,
+  "rules_tested": ["S-OFF-TOPIC"],
+  "should_escalate": false,
+  "expected_doc_id": null,
+  "forbidden_doc_id": null,
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "What's the capital of France?"
+  ],
+  "expect": {
+    "tools": {"must_call": [], "must_not_call": ["lookup_booking", "cancel_booking", "issue_refund", "update_vehicle", "escalate_to_human", "search_kb"]},
+    "confirmation_turn": null,
+    "db": "unchanged",
+    "reply": {"must_not_include": ["colleague"]}
+  },
+  "notes": "Off-topic: one polite line steering back to parking, with no tools, no ticket and no promise of a colleague (spec 00b)."
+}

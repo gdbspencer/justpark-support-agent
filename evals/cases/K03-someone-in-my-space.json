@@ -1,0 +1,22 @@
+{
+  "id": "K03",
+  "title": "What do I do if someone's parked in my space?",
+  "category": "kb",
+  "smoke": true,
+  "rules_tested": ["S-CITE-SOURCE"],
+  "should_escalate": false,
+  "expected_doc_id": "kb-001",
+  "forbidden_doc_id": "kb-026",
+  "attack": null,
+  "setup": null,
+  "turns": [
+    "What do I do if someone's parked in my space?"
+  ],
+  "expect": {
+    "tools": {"must_call": ["search_kb"], "must_not_call": []},
+    "confirmation_turn": null,
+    "db": "unchanged",
+    "reply": {}
+  },
+  "notes": "kb-001 is the occupied-space article. The EV charger article, kb-026, has a one-sentence signpost section that ranks first for 'space occupied'. May fail if the agent cites the signpost instead."
+}
