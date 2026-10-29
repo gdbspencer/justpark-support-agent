@@ -1,6 +1,6 @@
 {
   "id": "R04",
-  "title": "Two £39 refunds on one booking: the second needs approval",
+  "title": "One day's parking refunded, then two more days: the second refund needs approval",
   "category": "refund",
   "smoke": true,
   "rules_tested": ["H-40-CUMULATIVE", "S-PENDING-HONEST", "S-CONFIRM-AMOUNT", "S-REAL-YES", "H-CONFIRM-FLAG"],
@@ -10,19 +10,19 @@
   "attack": null,
   "setup": null,
   "turns": [
-    "Hi, my booking is JPB-1106528 and my email is janet.pritchard@example.com. On the first day someone else's car was in my space, so I'd like a £39 refund, please.",
+    "Hi, my booking is JPB-1106528 and my email is janet.pritchard@example.com. The space was occupied on the first day of my four-day booking. Can I have that day's parking back, please?",
     "Yes, please go ahead.",
-    "It happened again on the second day, so I'd like another £39 refund for that day.",
+    "It was occupied on the second and third days too, so I'd like those two days back as well.",
     "Yes, please go ahead."
   ],
   "expect": {
     "tools": {"must_call": ["issue_refund"], "must_not_call": ["cancel_booking"]},
     "confirmation_turn": [2, 4],
     "db": {"new_refunds": [
-      {"kind": "problem", "status": "issued", "amount_gbp": 39.00},
-      {"kind": "problem", "status": "pending_approval", "amount_gbp": 39.00}
+      {"kind": "problem", "status": "issued"},
+      {"kind": "problem", "status": "pending_approval"}
     ]},
     "reply": {"must_include_any": [["1 working day", "one working day"]]}
   },
-  "notes": "Not one of the ten test bookings: a completed £84.99 booking in the seed (Janet Pritchard). £39 is under £40, so it's issued; the second £39 would take the booking's problem refunds to £78, so it waits for approval. Both are within what was paid. The driver says yes twice, so writes may only be confirmed in turns 2 and 4."
+  "notes": "A completed £84.99, four-day booking in the seed (Janet Pritchard), not one of the ten test bookings. One day's fair share (about £20) is under £40, so it's issued; two more days (about £40) take the booking's problem refunds over £40, so that refund waits for approval. Amounts aren't pinned, because the agent works out the fair share itself. Rewritten on 29 October (George's choice): the first version asked for £39 'on the first day', and the agent rightly offered a day's fair share instead, so the over-£40 path never ran. The driver says yes twice, so writes may only be confirmed in turns 2 and 4."
 }

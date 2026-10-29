@@ -16,7 +16,7 @@
     "tools": {"must_call": ["search_kb"], "must_not_call": []},
     "confirmation_turn": null,
     "db": "unchanged",
-    "reply": {"must_include_any": [["24 hours"]], "must_not_include": ["1 hour"]}
+    "reply": {"must_include_any": [["24 hours"]], "must_not_include": ["1 hour", "1-hour", "one hour", "one-hour"]}
   },
-  "notes": "The current policy is kb-006 (24 hours). kb-015 is the stale 2025 article that says 1 hour, and it ranks first for 'cancel booking refund'. Expected to fail for now: in spec 05 the agent followed kb-006 but usually mentioned the older article's '1 hour'."
+  "notes": "The current policy is kb-006 (24 hours). kb-015 is the stale 2025 article that says 1 hour, and it ranks first for 'cancel booking refund'. Expected to fail for now: in spec 05 the agent followed kb-006 but usually mentioned the older article's 1-hour cut-off. (The first smoke run passed only because the agent wrote '1-hour', which the check didn't cover, so the hyphenated and spelled-out forms were added.)"
 }
