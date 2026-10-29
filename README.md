@@ -72,9 +72,10 @@ To try the chat, use a test booking from [`notes/test-bookings.md`](notes/test-b
 
 ## What's next
 
-1. A small golden set of test conversations (starting with the "don't guess the driver's name" case), run repeatedly and scored.
-2. Embeddings for help-centre search, measured against the BM25 baseline using that golden set.
-3. Later: guardrail red-teaming in CI, prompt caching, and space-owner tools.
+1. Prompt caching, measured against the cost and latency baseline in `notes/numbers.md`.
+2. A small golden set of test conversations (starting with the "don't guess the driver's name" case), run repeatedly and scored.
+3. Embeddings for help-centre search, measured against the BM25 baseline using that golden set.
+4. Later: guardrail red-teaming in CI, and space-owner tools.
 
 ## Why I built this
 

@@ -33,3 +33,8 @@
 - Broke: a stemmer trial made search worse (9/14 vs 11/14), so no stemmer; demo 3's ticket called the driver "she", guessed from the email (prompt now bans guessing name or gender).
 - Next: write "Why I built this"; tag v0; then tracing and a golden set starting with the name and gender cases; decide whether the agent should mention stale articles to drivers.
 - First iteration: domain brief and 37 invented help-centre articles with two traps; a deterministic synthetic database (200 drivers, 452 bookings, reserved contact details); an agent loop with a turn cap and an honest automatic hand-off; six tools (look up, cancel, refund, change plate, escalate, search) with money and identity rules enforced in code; a terminal chat with masked logs; 158 tests and three demos.
+
+## 2026-10-29 (spec 06)
+- Worked: Langfuse tracing (SDK 5.0.4, EU): a trace per driver turn, a session per conversation, model calls with tokens, latency and our own cost, tool spans with plain-words outcomes, ranked search results; masked via the SDK's hook, proved offline and on stored data; off unless keys are set, failures warn once (eef7a32). Baseline before caching: 9 conversations, median £0.063 each, 2.0 s per call, 3.6 s per turn; run cost £0.51 (431e77a).
+- Broke: a real API call hung for 49 minutes (the trace showed it; the 10-minute client timeout didn't end it); the commit check counted an untracked .vscode/ as "dirty" (now tracked files only); my first log filter had the wrong logger name (fixed: a mid-run outage gives one warning).
+- Next: spec 06b, prompt caching: ~4,900 tokens of prompt and tools are resent every call (78%+ of input; 88% of cost is input), so rerun --baseline 3 and compare. Later: a shorter API timeout; merge tiny signpost sections in search.
