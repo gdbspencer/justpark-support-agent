@@ -11,7 +11,7 @@ from rich.console import Console
 from rich.markdown import Markdown
 from rich.panel import Panel
 
-from agent import config
+from agent import config, tracing
 from agent.conversation_log import ConversationLog, mask, mask_text
 from agent.loop import run_turn
 
@@ -69,8 +69,18 @@ def main():
     load_dotenv(config.ROOT / ".env")
     console = Console()
     console.print(Panel(BANNER, style="bold"))
-    console.print(f"{HELP}\nModel: {config.MODEL}  ·  'Now' is {config.NOW:%a %d %b %Y %H:%M}\n", style="dim")
+    traced = "on, to Langfuse" if tracing.enabled() else "off"
+    console.print(f"{HELP}\nModel: {config.MODEL}  ·  'Now' is {config.NOW:%a %d %b %Y %H:%M}  ·  "
+                  f"Tracing: {traced}\n", style="dim")
+    try:
+        converse(console)
+    finally:
+        tracing.flush()            # send the last turn's trace before the program ends
+    console.print("Bye.", style="dim")
 
+
+def converse(console):
+    """Read the driver's messages and reply, until /quit or Ctrl+D."""
     messages, log = [], ConversationLog()
     while True:
         try:
@@ -89,11 +99,11 @@ def main():
         log.write("user", text=text)
         messages.append({"role": "user", "content": text})
         with console.status("Thinking…"):
-            reply = run_turn(messages, on_event=make_event_handler(console, log))
+            # The log file's name is the conversation's id, so its trace and its log match.
+            reply = run_turn(messages, on_event=make_event_handler(console, log),
+                             conversation_id=log.path.stem, source="chat")
         console.print(Panel(Markdown(reply), title="Support", title_align="left", border_style="green"))
         console.print()
-
-    console.print("Bye.", style="dim")
 
 
 if __name__ == "__main__":

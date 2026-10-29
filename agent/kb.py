@@ -10,7 +10,7 @@ from functools import cache
 
 from rank_bm25 import BM25Okapi
 
-from agent import config
+from agent import config, tracing
 
 KB_DIR = config.ROOT / "kb"
 CHUNK_FIELDS = ("doc_id", "title", "category", "audience", "last_updated")
@@ -85,13 +85,22 @@ def search_kb(query, audience=None, top_k=DEFAULT_TOP_K):
     """Return the help-centre chunks that best match the query, best first."""
     if audience is not None and audience not in AUDIENCES:
         return {"error": "audience must be driver or space_owner, or left out."}
-    chunks, index = search_index()
-    ranked = sorted(zip(index.get_scores(words_in(query)), chunks), key=lambda pair: pair[0], reverse=True)
-    # A score of 0 means the chunk shares no words with the query, so it isn't a match at all.
-    matches = [chunk for score, chunk in ranked if score > 0 and is_for(chunk, audience)][:top_k]
+    with tracing.search(query, audience) as span:
+        chunks, index = search_index()
+        ranked = sorted(zip(index.get_scores(words_in(query)), chunks), key=lambda pair: pair[0], reverse=True)
+        # A score of 0 means the chunk shares no words with the query, so it isn't a match at all.
+        matches = [(score, chunk) for score, chunk in ranked if score > 0 and is_for(chunk, audience)][:top_k]
+        span.record(for_the_trace(matches))
     if not matches:
         return {"results": [], "message": NOTHING_FOUND}
-    return {"results": [{name: chunk[name] for name in RESULT_FIELDS} for chunk in matches]}
+    return {"results": [{name: chunk[name] for name in RESULT_FIELDS} for _, chunk in matches]}
+
+
+def for_the_trace(matches):
+    """The ranked results as a trace shows them: rank, article, date, score and a snippet."""
+    return [{"rank": rank, "doc_id": chunk["doc_id"], "title": chunk["title"],
+             "last_updated": chunk["last_updated"], "score": round(float(score), 3), "text": chunk["text"][:200]}
+            for rank, (score, chunk) in enumerate(matches, start=1)]
 
 
 SEARCH_KB_TOOL = {

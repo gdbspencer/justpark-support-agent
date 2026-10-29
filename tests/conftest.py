@@ -5,8 +5,18 @@ import sqlite3
 
 import pytest
 
-from agent import config
+from agent import config, tracing
 from data.seed import build_database
+
+
+@pytest.fixture(autouse=True)
+def never_send_traces(monkeypatch):
+    """Tracing is off in every test, whatever is in .env. A test that wants to look at a
+    trace sets up its own offline client (see test_tracing.py)."""
+    monkeypatch.setenv("TRACING", "off")
+    monkeypatch.setattr(tracing, "_client", None)
+    monkeypatch.setattr(tracing, "_looked", False)
+    monkeypatch.setattr(tracing, "_warned", False)
 
 
 @pytest.fixture(autouse=True)

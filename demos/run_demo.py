@@ -1,30 +1,39 @@
-"""Play three scripted driver conversations against the real agent, and save each one as a
-markdown transcript in demos/.
+"""Play three scripted driver conversations against the real agent.
 
-    uv run python -m demos.run_demo
+    uv run python -m demos.run_demo                 # save each one as a markdown transcript in demos/
+    uv run python -m demos.run_demo --baseline 3    # run each one 3 times and report cost and latency
 
 The driver's lines are scripted; the agent's replies and tool calls are real, so the wording
 varies a little between runs. When a tool is waiting for the driver to confirm a change, the
 scripted driver says yes. Each conversation runs on a fresh copy of the seeded database in a
 temporary folder, so data/store.db never changes and every run starts from the same state.
-Transcripts are masked like the logs: emails, phone numbers and number plates.
+Transcripts and logs are masked like the chat's: emails, phone numbers and number plates.
+With tracing on, each conversation is also a session in Langfuse, tagged "demo".
 """
 
+import argparse
 import shutil
+import sys
 import tempfile
 import textwrap
+import time
 from datetime import date
 from pathlib import Path
+from statistics import median
 
 from dotenv import load_dotenv
 
-from agent import config, loop
+from agent import config, loop, tracing
 from agent.chat import describe_call, summarise_result
-from agent.conversation_log import mask_text
+from agent.conversation_log import ConversationLog, mask_text
 from data.seed import build_database
 
 DEMOS_DIR = config.ROOT / "demos"
 SAY_YES = "Yes, please go ahead."
+# For the estimate printed before a baseline run: a round of the three demos makes about 19
+# model calls of roughly 7,000 input and 250 output tokens each, so about £0.08 a conversation.
+ESTIMATED_GBP_PER_CONVERSATION = 0.08
+BASELINE_LIMIT_GBP = 1.00           # a baseline whose estimate is higher than this doesn't start
 
 DEMOS = [
     {
@@ -69,16 +78,20 @@ def for_markdown(text):
     return mask_text(text).replace("***", r"\*\*\*")
 
 
-def take_turn(messages, text, client, transcript):
-    """Send one driver message; add it, the tool calls and the agent's reply to the transcript.
-    Returns True if a tool is waiting for the driver to confirm a change."""
+def take_turn(messages, text, client, transcript, log, numbers):
+    """Send one driver message; add it, the tool calls and the agent's reply to the transcript,
+    and the turn's timings to `numbers`. Returns True if a tool is waiting for the driver's yes."""
     transcript.append(f"**Driver:** {for_markdown(text)}\n")
+    log.write("user", text=text)
     messages.append({"role": "user", "content": text})
     activity, waiting_for_yes = [], False
 
     def on_event(kind, **details):
         nonlocal waiting_for_yes
-        if kind == "tool_call":
+        log.write(kind, **details)
+        if kind == "model_call":
+            numbers["calls"].append(details)
+        elif kind == "tool_call":
             activity.append(describe_call(details["name"], details["input"]))
         elif kind == "tool_result":
             activity.append(mask_text(summarise_result(details["result"], details["is_error"])))
@@ -88,7 +101,10 @@ def take_turn(messages, text, client, transcript):
         elif kind in ("error", "max_turns_hit"):
             activity.append(f"  ! {kind}: {mask_text(str(details))}")
 
-    reply = loop.run_turn(messages, client=client, on_event=on_event)
+    started = time.monotonic()
+    reply = loop.run_turn(messages, client=client, on_event=on_event,
+                          conversation_id=log.path.stem, source="demo")
+    numbers["turn_ms"].append(round((time.monotonic() - started) * 1000))
     if activity:
         # A code block shows tool lines exactly as the terminal chat does; long ones are wrapped.
         lines = [textwrap.fill(line, width=100, subsequent_indent="      ") for line in activity]
@@ -98,7 +114,7 @@ def take_turn(messages, text, client, transcript):
 
 
 def play(number, demo, client):
-    """Run one scripted conversation and return its transcript as markdown."""
+    """Run one scripted conversation. Returns its transcript (markdown) and its numbers."""
     today, now = date.today(), config.NOW
     transcript = [
         f"# Demo {number}: {demo['title']}\n",
@@ -111,26 +127,70 @@ def play(number, demo, client):
         f"masked, as in the logs.\n",
         "---\n",
     ]
-    messages = []
+    messages, log, numbers = [], ConversationLog(), {"calls": [], "turn_ms": []}
     for text in demo["driver"]:
-        if take_turn(messages, text, client, transcript):
-            take_turn(messages, SAY_YES, client, transcript)
-    return "\n".join(transcript)
+        if take_turn(messages, text, client, transcript, log, numbers):
+            take_turn(messages, SAY_YES, client, transcript, log, numbers)
+    return "\n".join(transcript), numbers
+
+
+def report(conversations):
+    """The cost and latency baseline, worked out from our own per-call records (not Langfuse's)."""
+    calls = [call for numbers in conversations for call in numbers["calls"]]
+    turn_ms = [ms for numbers in conversations for ms in numbers["turn_ms"]]
+    call_ms = [call["latency_ms"] for call in calls]
+    cost = [sum(call["cost_gbp"] for call in numbers["calls"]) for numbers in conversations]
+    tokens = {kind: median(sum(call["tokens"][kind] for call in numbers["calls"]) for numbers in conversations)
+              for kind in ("input", "output", "cache_read", "cache_write")}
+
+    print(f"\n{len(conversations)} conversations, {len(turn_ms)} driver turns, {len(calls)} model calls")
+    print(f"Cost per conversation:   median £{median(cost):.3f}, min £{min(cost):.3f}, max £{max(cost):.3f}")
+    print(f"Latency per model call:  median {median(call_ms) / 1000:.1f} s, max {max(call_ms) / 1000:.1f} s")
+    print(f"Latency per driver turn: median {median(turn_ms) / 1000:.1f} s, max {max(turn_ms) / 1000:.1f} s")
+    print("Tokens per conversation, median: "
+          + ", ".join(f"{kind.replace('_', ' ')} {count:,.0f}" for kind, count in tokens.items()))
+    print(f"This run cost £{sum(cost):.2f} (${sum(call['cost_usd'] for call in calls):.2f}).")
+    print(f"n = {len(conversations)} is too few for a meaningful p95, so this shows medians and maximums.")
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Play the three demo conversations against the real agent.")
+    parser.add_argument("--baseline", type=int, metavar="N",
+                        help="run each demo N times and report cost and latency; transcripts aren't saved")
+    args = parser.parse_args()
+    repeats = args.baseline or 1
+
     load_dotenv(config.ROOT / ".env")
+    print(f"Tracing: {'on, to Langfuse' if tracing.enabled() else 'off'}")
+    if args.baseline:
+        estimate = repeats * len(DEMOS) * ESTIMATED_GBP_PER_CONVERSATION
+        print(f"Estimated cost: about £{estimate:.2f} for {repeats * len(DEMOS)} conversations.")
+        if estimate > BASELINE_LIMIT_GBP:
+            sys.exit(f"That's over £{BASELINE_LIMIT_GBP:.2f}, so the run won't start. Try a smaller N.")
+
     client = loop.default_client()
-    with tempfile.TemporaryDirectory() as folder:
-        seeded = Path(folder) / "seeded.db"
-        build_database(seeded)
-        for number, demo in enumerate(DEMOS, start=1):
-            # Each demo gets its own fresh copy, so one demo's refunds or tickets can't affect another.
-            config.DB_PATH = Path(folder) / f"demo-{number}.db"
-            shutil.copy(seeded, config.DB_PATH)
-            path = DEMOS_DIR / demo["file"]
-            path.write_text(play(number, demo, client), encoding="utf-8")
-            print(f"Saved {path.relative_to(config.ROOT)}")
+    conversations = []
+    try:
+        with tempfile.TemporaryDirectory() as folder:
+            seeded = Path(folder) / "seeded.db"
+            build_database(seeded)
+            for _ in range(repeats):
+                for number, demo in enumerate(DEMOS, start=1):
+                    # Each conversation gets its own fresh copy, so one can't affect another.
+                    config.DB_PATH = Path(folder) / f"demo-{number}.db"
+                    shutil.copy(seeded, config.DB_PATH)
+                    transcript, numbers = play(number, demo, client)
+                    conversations.append(numbers)
+                    if args.baseline:
+                        print(f"  demo {number}: £{sum(call['cost_gbp'] for call in numbers['calls']):.3f}")
+                    else:
+                        path = DEMOS_DIR / demo["file"]
+                        path.write_text(transcript, encoding="utf-8")
+                        print(f"Saved {path.relative_to(config.ROOT)}")
+    finally:
+        tracing.flush()             # send the last traces before the program ends
+    if args.baseline:
+        report(conversations)
 
 
 if __name__ == "__main__":

@@ -9,6 +9,8 @@ One turn, step by step:
 
 The model never touches the database. It can only ask for a tool by name;
 registry.run_tool decides what actually runs.
+
+With tracing on, each turn is also recorded in Langfuse: see agent/tracing.py.
 """
 
 import json
@@ -16,7 +18,7 @@ import time
 
 import anthropic
 
-from agent import config
+from agent import config, tracing
 from agent.tools.escalation import SUMMARY_LIMIT, escalate_to_human
 from agent.tools.registry import run_tool, tool_definitions
 
@@ -60,41 +62,54 @@ def ignore(kind, **details):
     """Default event handler: do nothing. chat.py passes one that prints and logs."""
 
 
-def run_turn(messages, client=None, on_event=ignore):
+def run_turn(messages, client=None, on_event=ignore, conversation_id=None, source="chat"):
     """Reply to the driver's latest message.
 
     `messages` is the whole conversation so far, ending with the driver's message.
     Every step of this turn is appended to it, so the next turn has the full history.
+    With tracing on, the turn becomes one trace in the conversation's session; `source`
+    ("chat", "demo" or "eval") becomes its tag.
     """
     client = client or default_client()
+    with tracing.turn(conversation_id, source, last_driver_message(messages), system_prompt()) as trace:
+        reply, ending = respond(messages, client, on_event)
+        trace.finish(reply, ending)
+    return reply
+
+
+def respond(messages, client, on_event):
+    """The loop itself. Returns the reply and how the turn ended: "answered", or why it
+    couldn't be ("api_error", "refusal", "max_tokens", "no_text" or "max_turns_hit")."""
+    new_from = len(messages) - 1          # the driver's message: earlier turns were traced already
 
     for _ in range(config.MAX_TURNS):
-        response = call_model(client, messages, on_event)
+        response = call_model(client, messages, on_event, new_messages=messages[new_from:])
 
         # Ways a call can end without a usable reply. Nothing broken is added to the history.
         if response is None:                              # the API failed, even after a retry:
-            return finish(messages, APOLOGY, on_event)    # no ticket, the driver can just try again
+            return finish(messages, APOLOGY, on_event), "api_error"   # no ticket, just try again
         if response.stop_reason == "refusal":             # a safety check declined the request
             on_event("error", message="model refused the request")
-            return give_up(messages, "refusal", on_event)
+            return give_up(messages, "refusal", on_event), "refusal"
         if response.stop_reason == "max_tokens":          # reply was cut off part-way through
             on_event("error", message="reply hit max_tokens")
-            return give_up(messages, "max_tokens", on_event)
+            return give_up(messages, "max_tokens", on_event), "max_tokens"
 
         text = "\n".join(b.text for b in response.content if b.type == "text").strip()
         wants_tools = response.stop_reason == "tool_use"
         if not wants_tools and not text:                  # finished, but said nothing
             on_event("error", message="reply had no text")
-            return give_up(messages, "no_text", on_event)
+            return give_up(messages, "no_text", on_event), "no_text"
 
         # Keep the model's reply exactly as it came back, including any thinking blocks.
         # The API needs the history unchanged to carry the model's reasoning forward.
         messages.append({"role": "assistant", "content": response.content})
+        new_from = len(messages)          # the reply is this call's output, not the next call's input
 
         # No tool requested: the model has answered in words, so the turn is over.
         if not wants_tools:
             on_event("assistant", text=text)
-            return text
+            return text, "answered"
 
         # The model asked for one or more tools. Run each one and collect the results.
         results = []
@@ -102,7 +117,9 @@ def run_turn(messages, client=None, on_event=ignore):
             if block.type != "tool_use":
                 continue
             on_event("tool_call", name=block.name, input=block.input)
-            result, is_error = run_tool(block.name, block.input)
+            with tracing.tool_call(block.name, block.input) as span:
+                result, is_error = run_tool(block.name, block.input)
+                span.record(result, is_error)
             on_event("tool_result", name=block.name, result=result, is_error=is_error)
             results.append({
                 "type": "tool_result",
@@ -115,31 +132,45 @@ def run_turn(messages, client=None, on_event=ignore):
 
     # MAX_TURNS model calls and still no answer: stop, rather than loop (and spend) forever.
     on_event("max_turns_hit", max_turns=config.MAX_TURNS)
-    return give_up(messages, "max_turns_hit", on_event)
+    tracing.event("max_turns_hit", max_turns=config.MAX_TURNS)
+    return give_up(messages, "max_turns_hit", on_event), "max_turns_hit"
 
 
-def call_model(client, messages, on_event):
+def call_model(client, messages, on_event, new_messages=()):
     """One request to the Messages API. Retries once on rate-limit or overload errors."""
     for attempt in (1, 2):
         try:
-            return client.messages.create(
-                model=config.MODEL,
-                max_tokens=config.MAX_TOKENS,
-                output_config={"effort": config.EFFORT},
-                system=system_prompt(),
-                tools=tool_definitions(),
-                messages=messages,
-            )
+            return request(client, messages, on_event, new_messages)
         except (anthropic.RateLimitError, anthropic.OverloadedError) as error:
             # Temporary: the API is busy. Wait a moment and try once more.
             on_event("error", message=f"{type(error).__name__} on attempt {attempt}")
             if attempt == 1:
+                tracing.event("api_retry", error=type(error).__name__)
                 time.sleep(RETRY_WAIT_SECONDS)
         except anthropic.APIError as error:
             # Anything else (bad request, wrong key, no network) won't fix itself by retrying.
             on_event("error", message=f"{type(error).__name__}: {error}")
             return None
     return None
+
+
+def request(client, messages, on_event, new_messages):
+    """Send the conversation to the model once. Its tokens, latency and cost are traced as a
+    generation, and also reported as a "model_call" event, so the logs keep our own record."""
+    with tracing.model_call(new_messages) as generation:
+        started = time.monotonic()
+        response = client.messages.create(
+            model=config.MODEL,
+            max_tokens=config.MAX_TOKENS,
+            output_config={"effort": config.EFFORT},
+            system=system_prompt(),
+            tools=tool_definitions(),
+            messages=messages,
+        )
+        call = tracing.measure(response, started)
+        generation.record(response, call)
+    on_event("model_call", **call)
+    return response
 
 
 def give_up(messages, reason, on_event):
@@ -152,9 +183,11 @@ def give_up(messages, reason, on_event):
     refused = reason == "refusal"
     if "error" in ticket:
         on_event("error", message=f"automatic escalation failed: {ticket['error']}")
+        tracing.event("automatic_hand_off_failed", reason=reason, error=ticket["error"])
         text = REFUSED_NOT_PASSED_ON if refused else NOT_PASSED_ON
     else:
         on_event("auto_escalation", reason=reason, ticket=ticket["ticket"])
+        tracing.event("automatic_hand_off", reason=reason, ticket=ticket["ticket"])
         text = (REFUSED_PASSED_ON if refused else PASSED_ON).format(
             ticket=ticket["ticket"], reply_time=ticket["expected_response"])
     return finish(messages, text, on_event)

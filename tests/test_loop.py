@@ -157,7 +157,8 @@ def test_tool_result_goes_back_to_the_model(email_for):
     assert result_block["type"] == "tool_result" and result_block["tool_use_id"] == "toolu_1"
     assert result_block["is_error"] is False
     assert json.loads(result_block["content"])["space"]["access_type"] == "barrier_anpr"
-    assert [kind for kind, _ in events] == ["tool_call", "tool_result", "assistant"]
+    # each API call is also reported as a model_call (tokens, latency, cost), for the logs
+    assert [kind for kind, _ in events] == ["model_call", "tool_call", "tool_result", "model_call", "assistant"]
     assert escalations() == []
 
 

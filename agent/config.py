@@ -15,6 +15,17 @@ EFFORT = "low"
 # so this leaves room for both. You only pay for tokens actually used.
 MAX_TOKENS = 4096
 
+# --- What a model call costs ------------------------------------------------
+# Our code works out the cost of every call from these, rather than trusting the tracing
+# tool to know the model's price. US dollars per million tokens for Claude Sonnet 5.5,
+# from Anthropic's pricing page (platform.claude.com/docs/en/about-claude/pricing),
+# checked 28 October 2026. Cache writes are the 5-minute rate (1-hour writes cost $4);
+# cache reads are 0.05x the input price.
+PRICES_USD_PER_MILLION_TOKENS = {"input": 2.00, "output": 10.00, "cache_write": 2.50, "cache_read": 0.10}
+# Approximate, for reporting only: the European Central Bank's reference rates for
+# 28 October 2026 (0.83785 GBP and 1.1133 USD per euro).
+USD_TO_GBP = 0.7526
+
 # --- The agent loop --------------------------------------------------------
 # Hard cap on model calls for one driver message, so a confused model can't
 # loop forever (and run up a bill) calling tools.
