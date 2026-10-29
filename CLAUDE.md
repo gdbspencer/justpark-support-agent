@@ -27,6 +27,7 @@ George is a former startup CTO/CPO with a product background. He builds with Cla
 - **Verify, don't assume.** If the spec describes something from an earlier session, check whether it actually exists and works before building on it. If it differs, tell George and adapt.
 - **End every session the same way:** run the tests that exist, commit with a clear message, and suggest three lines for `LOG.md` (what worked, what broke, what's next).
 - **Mutation checks:** before a check that edits code temporarily, delete `__pycache__` folders and run with `PYTHONDONTWRITEBYTECODE=1`, so stale compiled files can't hide the change.
+- **Prompt caching:** a change to how the system prompt or tools are built must keep `tests/test_caching.py` passing, so the cached start of every request stays byte-identical.
 
 ## Stack
 

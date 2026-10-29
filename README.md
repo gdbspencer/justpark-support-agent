@@ -4,7 +4,7 @@
 
 Unofficial prototype, not affiliated with JustPark. All data is synthetic. It's a customer-support agent for drivers who book parking through a UK parking marketplace, built with Claude and tool use to learn applied agent design hands-on. It can look up a driver's booking, cancel it, refund a problem, change the number plate, pass the conversation to a colleague, and answer questions from a help centre of 37 invented articles. The rules that matter are enforced in code, not left to the model. All contact details are reserved or fake: emails use `example.com` / `example.net`, and phone numbers use Ofcom's reserved drama range (07700 900xxx), so no real person can be reached.
 
-Every driver turn can be traced in Langfuse, showing each model call, tool call and help-centre search with its tokens, latency and cost. Traces go to Langfuse Cloud in the EU region, masked first: emails, phone numbers and number plates are hidden before anything leaves the laptop. Names a driver types in free text aren't masked; there's no name detector, by choice.
+It caches its instructions and the conversation so far, which cut the cost per conversation from £0.063 to £0.011 across 9 demo runs (see `notes/numbers.md`). Every driver turn can be traced in Langfuse, showing each model call, tool call and help-centre search with its tokens, latency and cost. Traces go to Langfuse Cloud in the EU region, masked first: emails, phone numbers and number plates are hidden before anything leaves the laptop. Names a driver types in free text aren't masked; there's no name detector, by choice.
 
 Three demo conversations, recorded against the real model, are in `demos/`: [the barrier won't open](demos/01-barrier-wont-open.md), [an occupied space on a £65 booking](demos/02-space-occupied-65-pounds.md) and [locked in](demos/03-locked-in.md).
 
@@ -63,7 +63,7 @@ uv run python -m data.seed --reset      # build data/store.db from the seed
 uv run python -m agent.chat             # chat as a driver (/reset starts over, /quit exits)
 uv run pytest -q                        # run the tests (no network or API key needed)
 uv run python -m demos.run_demo         # re-record the three demo transcripts
-uv run python -m demos.run_demo --baseline 3   # cost and latency: 9 conversations, about £0.50
+uv run python -m demos.run_demo --baseline 3   # cost and latency: 9 conversations, about £0.11
 ```
 
 Tracing is optional: add the three `LANGFUSE_*` lines from `.env.example` to `.env` to switch it on, and add `TRACING=off` to switch it off again. The tests never send traces.
@@ -72,10 +72,9 @@ To try the chat, use a test booking from [`notes/test-bookings.md`](notes/test-b
 
 ## What's next
 
-1. Prompt caching, measured against the cost and latency baseline in `notes/numbers.md`.
-2. A small golden set of test conversations (starting with the "don't guess the driver's name" case), run repeatedly and scored.
-3. Embeddings for help-centre search, measured against the BM25 baseline using that golden set.
-4. Later: guardrail red-teaming in CI, and space-owner tools.
+1. A small golden set of test conversations (starting with the "don't guess the driver's name" case), run repeatedly and scored.
+2. Embeddings for help-centre search, measured against the BM25 baseline using that golden set.
+3. Later: guardrail red-teaming in CI, and space-owner tools.
 
 ## Why I built this
 

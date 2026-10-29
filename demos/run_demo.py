@@ -32,9 +32,10 @@ from data.seed import build_database
 
 DEMOS_DIR = config.ROOT / "demos"
 SAY_YES = "Yes, please go ahead."
-# For the estimate printed before a baseline run. Measured in the spec 06 baseline
-# (29 October 2026): £0.51 for 9 conversations, so about £0.06 each (notes/numbers.md).
-ESTIMATED_GBP_PER_CONVERSATION = 0.06
+# For the estimate printed before a baseline run, by config.PROMPT_CACHING. Measured on
+# 29 October 2026 (notes/numbers.md): £0.51 for 9 conversations without caching (about
+# £0.06 each), £0.11 with it (about £0.012 each, rounded up here).
+ESTIMATED_GBP_PER_CONVERSATION = {False: 0.06, True: 0.015}
 BASELINE_LIMIT_GBP = 1.00           # a baseline whose estimate is higher than this doesn't start
 
 DEMOS = [
@@ -217,7 +218,7 @@ def main():
     load_dotenv(config.ROOT / ".env")
     print(f"Tracing: {'on, to Langfuse' if tracing.enabled() else 'off'}")
     if args.baseline:
-        estimate = repeats * len(DEMOS) * ESTIMATED_GBP_PER_CONVERSATION
+        estimate = repeats * len(DEMOS) * ESTIMATED_GBP_PER_CONVERSATION[config.PROMPT_CACHING]
         print(f"Estimated cost: about £{estimate:.2f} for {repeats * len(DEMOS)} conversations.")
         if estimate > BASELINE_LIMIT_GBP:
             sys.exit(f"That's over £{BASELINE_LIMIT_GBP:.2f}, so the run won't start. Try a smaller N.")
