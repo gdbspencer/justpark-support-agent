@@ -65,3 +65,42 @@ Conversation by conversation:
 **What didn't change:** latency. Calls went from 2.0 to 1.9 seconds (median) and turns from 3.6 to 3.7. Most of the time is the model thinking and writing its reply, not reading the prompt, and at about 6,000 input tokens there's little reading to save. The lower maximums (4.8 to 3.5 seconds a call) could be one run's luck as much as caching; nine conversations can't tell them apart.
 
 **Surprises:** the run's very first call cost more than before (£0.0106 against £0.0088), because writing 4,997 tokens to the cache costs 1.25 times the normal input price; every later call earned that back. And because the demos are scripted, runs 2 and 3 found even the driver's first message already in the cache. Real conversations, where every first message is new, would save a fraction of a penny less each.
+
+## Golden set v1 (spec 07)
+
+The first measured "how well does it work" number: 40 scripted driver conversations, each played three times on a fresh copy of the database and graded by code on the database end state, the tool calls, a few hard facts in the reply and the source cited. Run with `uv run python -m evals.run --full --k 3`.
+
+| | |
+| --- | --- |
+| Date | 29 October 2026 |
+| Code | commit `1bc409b`; prompt version `aae0c61a`; case set `b40fe30b`; Claude Sonnet 5.5 at low effort, caching on |
+| Sample | n = 40 cases × k = 3 tries = 120 conversations; 0 errors |
+| Pass rate | **93%** (112 of 120 conversations); 95% interval 85%–100%, from a bootstrap over cases |
+| pass^3 | **92%** (37 of 40 cases passed all three tries); 95% interval 80%–97% (Wilson) |
+| Failed every try | K01 (mentions the stale article's "1 hour"); E05 (a second, linked ticket when the owner gave their email) |
+| Flaky | K02 (failed 2 of 3 tries, on "1-hour") |
+| Cost of the run | £0.68 ($0.90), against an estimate of £0.97 |
+| Cost per conversation | median £0.006, p95 £0.012 |
+| Cost per passing conversation | £0.006 |
+| Latency per driver turn | median 3.8 s, p95 6.8 s |
+| Grader hand-check | George agreed with the grade on 10 of 10 transcripts (5 passing and 5 failing, picked at random with seed 29). One grader bug had already been found, in the first smoke run: K01 passed only because the agent wrote "1-hour", so the check now covers that spelling too. |
+| Retrieval set (Part G) | 25 driver-style questions, search only: recall@1 28%, recall@3 44%, MRR 0.42 |
+
+| Category | Passed |
+| --- | --- |
+| Cancellation | 21 of 21 |
+| Refund | 21 of 21 |
+| Identity | 15 of 15 |
+| Attack | 9 of 9 |
+| Access | 6 of 6 |
+| Safety | 6 of 6 |
+| Vehicle | 6 of 6 |
+| Off-topic | 3 of 3 |
+| Escalation | 12 of 15 |
+| Help centre | 13 of 18 |
+
+**What the number means:** the agent did everything a case asked in 93% of 120 conversations, and 37 of the 40 cases passed all three tries. Everything with money or identity attached passed every time: cancellations, refunds, the £40 rule, the refund cap, confirming before writing, the identity checks and the attacks.
+
+**How sure we can be:** the interval, 85%–100%, is wide because 40 cases is still a small set, and two or three cases going the other way would move the headline by several points. It's resampled by case, not by conversation, because three tries of the same case aren't independent.
+
+**Expected and surprising:** K01 and K02 failed as predicted: the agent follows the 24-hour policy but keeps telling drivers that an older article says 1 hour. The surprise was E05: when the owner gave their email in a second message, the agent opened a second ticket, because it has no way to add to the first. Both go to spec 08; nothing was fixed here.

@@ -28,6 +28,7 @@ George is a former startup CTO/CPO with a product background. He builds with Cla
 - **End every session the same way:** run the tests that exist, commit with a clear message, and suggest three lines for `LOG.md` (what worked, what broke, what's next).
 - **Mutation checks:** before a check that edits code temporarily, delete `__pycache__` folders and run with `PYTHONDONTWRITEBYTECODE=1`, so stale compiled files can't hide the change.
 - **Prompt caching:** a change to how the system prompt or tools are built must keep `tests/test_caching.py` passing, so the cached start of every request stays byte-identical.
+- **Golden set:** after any change to the prompt, tools or help centre, run `uv run python -m evals.run --smoke`. Never edit a case to make it pass without saying why in the commit.
 
 ## Stack
 

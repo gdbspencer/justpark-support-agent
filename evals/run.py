@@ -216,7 +216,8 @@ def summarise(results, info, k):
                      f"cases passed every try); 95% interval {low:.0%}–{high:.0%} (Wilson)")
     lines += ["", "## By category", "", "| Category | Passed | Rate |", "| --- | --- | --- |"]
     lines += table_rows(graded, lambda result: [result["category"]])
-    lines += ["", "## By rule", "", "| Rule | Passed | Rate |", "| --- | --- | --- |"]
+    lines += ["", "## By rule", "", "A case counts against every rule it tests, whichever of its checks failed.", "",
+              "| Rule | Passed | Rate |", "| --- | --- | --- |"]
     lines += table_rows(graded, lambda result: result["rules_tested"])
     failing = [case_id for case_id, tries in cases.items() if not any(tries)]
     flaky = [case_id for case_id, tries in cases.items() if any(tries) and not all(tries)]
