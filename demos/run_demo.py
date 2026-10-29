@@ -30,9 +30,9 @@ from data.seed import build_database
 
 DEMOS_DIR = config.ROOT / "demos"
 SAY_YES = "Yes, please go ahead."
-# For the estimate printed before a baseline run: a round of the three demos makes about 19
-# model calls of roughly 7,000 input and 250 output tokens each, so about £0.08 a conversation.
-ESTIMATED_GBP_PER_CONVERSATION = 0.08
+# For the estimate printed before a baseline run. Measured in the spec 06 baseline
+# (29 October 2026): £0.51 for 9 conversations, so about £0.06 each (notes/numbers.md).
+ESTIMATED_GBP_PER_CONVERSATION = 0.06
 BASELINE_LIMIT_GBP = 1.00           # a baseline whose estimate is higher than this doesn't start
 
 DEMOS = [
